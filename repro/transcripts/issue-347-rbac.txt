@@ -1,0 +1,35 @@
+# joyrex2001/kubedock#347: kubedock in the cluster with the README role (readme), and with pods/attach + pods/portforward added (full);
+# docker CLI against it. pods/log verbs from the API discovery of kind v1.37: ['get'].
+
+kubedock-test:master in the cluster, role readme, flags: , pod IP 10.244.0.37
+## master, README role
+=== rbac
+run -d: e7b8fbc5d0d9
+logs: hello-from-logs 
+exec: exec-ok 
+run -i (attach with stdin): no answer in 60 s
+kubedock log, forbidden: forbidden: User "system:serviceaccount:kd:kubedock" cannot create resource "pods/attach" 
+kubedock-test:master in the cluster, role full, flags: , pod IP 10.244.0.40
+## master, README role + pods/attach, pods/portforward
+=== rbac
+run -d: d623bcdd40f3
+logs: hello-from-logs 
+exec: exec-ok 
+run -i (attach with stdin): got-hi 
+kubedock log, forbidden: 
+kubedock-test:master in the cluster, role readme, flags: --port-forward, pod IP 10.244.0.43
+## master, README role, --port-forward
+=== portforward
+run -d -p 18080:80: 698bfb29472e
+wget in the kubedock pod: wget: can't connect to remote host (127.0.0.1): Connection refused
+kubedock log, forbidden: cannot create resource "pods/portforward" 
+kubedock-test:master in the cluster, role full, flags: --port-forward, pod IP 10.244.0.45
+## master, README role + pods/attach, pods/portforward, --port-forward
+=== portforward
+run -d -p 18080:80: ae888aebbb0f
+wget in the kubedock pod: <title>Welcome to nginx!
+kubedock log, forbidden: 
+
+## master, README role: docker attach --no-stdin to a running container (8 s)
+attach output lines: 0
+kubedock log: cannot create resource "pods/attach"

@@ -227,13 +227,60 @@ sc_foreign_pod() {
   echo "start: $(d POST /containers/$id/start) ($(( $(date +%s) - t0 )) s)"
   state "$id"
   echo "foreign pod after the start: $(k get pod "$pod" --no-headers -o custom-columns=UID:.metadata.uid,DEL:.metadata.deletionTimestamp 2>&1)"
-  eid=$(d POST /containers/$id/exec '{"Cmd":["printenv","FOREIGN"],"AttachStdout":true,"Tty":true}' | sed -n 's/.*"Id":"\([0-9a-f]*\)".*/\1/p')
+  ex=$(d POST /containers/$id/exec '{"Cmd":["printenv","FOREIGN"],"AttachStdout":true,"Tty":true}')
+  echo "exec create: $ex"
+  eid=$(printf '%s' "$ex" | sed -n 's/.*"Id":"\([0-9a-f]*\)".*/\1/p')
   [ -n "$eid" ] && echo "exec printenv FOREIGN in the container: $(curl -s -X POST -H 'Content-Type: application/json' --data '{"Detach":false,"Tty":true}' "$API/exec/$eid/start" | tr -d '\r')"
   echo "remove: $(d DELETE "/containers/$id")"
   sleep 3
   echo "foreign pod after the remove: $(k get pod "$pod" --no-headers -o custom-columns=UID:.metadata.uid,DEL:.metadata.deletionTimestamp 2>&1)"
   echo "services selecting the container: $(k get svc -l kubedock.containerid=${id:0:12} --no-headers 2>&1)"
   k delete pod "$pod" --ignore-not-found --wait=false >/dev/null
+  stop_kubedock; cleanup_ns
+}
+
+# Restart of a container that was stopped, so it has no pod, then of a
+# running one.  --timeout 20s.
+sc_restart_stopped() {
+  log=${LOG:-restart-stopped}
+  start_kubedock "$log" --timeout 20s "$@" || return 1
+  id=$(create rs alpine:3.20 '["sleep","3600"]')
+  echo "start: $(d POST "/containers/$id/start")"
+  echo "stop: $(d POST "/containers/$id/stop?t=0")"
+  k wait --for=delete pod -l "kubedock.containerid=${id:0:12}" --timeout=90s >/dev/null 2>&1
+  echo "pods before the restart: $(k get pods -l "kubedock.containerid=${id:0:12}" --no-headers 2>&1)"
+  t0=$(date +%s); echo "restart: $(d POST "/containers/$id/restart?t=0") ($(( $(date +%s) - t0 )) s)"
+  state "$id"; pods "$id"
+  t0=$(date +%s); echo "restart while running: $(d POST "/containers/$id/restart?t=0") ($(( $(date +%s) - t0 )) s)"
+  state "$id"; pods "$id"
+  d DELETE "/containers/$id?force=1" >/dev/null
+  stop_kubedock; cleanup_ns
+}
+
+# docker compose up, attached, against kubedock (joyrex2001/kubedock#348):
+# with --abort-on-container-exit, and with a project whose only container
+# exits.  Each is cut off after 90 s.
+sc_compose() {
+  start_kubedock "${LOG:-compose}" "$@" || return 1
+  export DOCKER_HOST=${API/http/tcp}
+  run90() {   # run90 LABEL ARGS...: docker compose ARGS, cut off after 90 s
+    local label=$1; shift
+    local t0; t0=$(date +%s)
+    docker compose "$@" >"$OUTDIR/compose.out" 2>&1 & local cp=$!
+    for _ in $(seq 90); do kill -0 "$cp" 2>/dev/null || break; sleep 1; done
+    if kill -0 "$cp" 2>/dev/null; then
+      kill -9 "$cp"; echo "$label: still running after 90 s"
+    else
+      wait "$cp"; echo "$label: exit $? after $(( $(date +%s) - t0 )) s"
+    fi
+    grep -E 'exited with code' "$OUTDIR/compose.out" | sed 's/^.*\[K//; s/^/  /'
+  }
+  run90 "up --abort-on-container-exit --exit-code-from client" -p t348 -f "$REPRO/compose-348.yaml" up --abort-on-container-exit --exit-code-from client
+  docker compose -p t348 -f "$REPRO/compose-348.yaml" down -t 0 >/dev/null 2>&1
+  run90 "up (one container that exits)" -p c348 -f "$REPRO/compose-348-client.yaml" up
+  docker compose -p c348 -f "$REPRO/compose-348-client.yaml" down -t 0 >/dev/null 2>&1
+  unset DOCKER_HOST
+  echo "DATA RACE reports: $(grep -c 'WARNING: DATA RACE' "$OUTDIR/${LOG:-compose}.log")"
   stop_kubedock; cleanup_ns
 }
 

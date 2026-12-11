@@ -1,0 +1,22 @@
+# joyrex2001/kubedock#327: kubedock in the cluster (repro/incluster.sh up TAG readme --reverse-proxy), postgres:16-alpine,
+# a client pod connects through the proxy 5 times (repro/pgclient.py): Terminate then close, or close only.
+# master = 03674b4; fixed = all fix branches (combined-check).
+
+kubedock-test:master in the cluster, role readme, flags: --reverse-proxy, pod IP 10.244.0.30
+=== pg-clients
+start: 204 
+client backends before: 0
+5 connections, terminate
+  client backends left after 'terminate': 0
+5 connections, close
+  client backends left after 'close': 5
+remove: 204 
+kubedock-test:fixed in the cluster, role readme, flags: --reverse-proxy, pod IP 10.244.0.32
+=== pg-clients
+start: 204 
+client backends before: 0
+5 connections, terminate
+  client backends left after 'terminate': 0
+5 connections, close
+  client backends left after 'close': 0
+remove: 204 

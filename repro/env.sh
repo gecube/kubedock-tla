@@ -55,6 +55,9 @@ start_kubedock() {   # start_kubedock NAME [flags...]: logs to out/NAME.log
 
 stop_kubedock() {
   [ -f "$OUTDIR/kubedock.pid" ] || return 0
-  kill "$(cat "$OUTDIR/kubedock.pid")" 2>/dev/null; sleep 1
+  pid=$(cat "$OUTDIR/kubedock.pid")
+  kill "$pid" 2>/dev/null
+  # kubedock cleans up on exit and keeps the port until then
+  for _ in $(seq 60); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
   rm -f "$OUTDIR/kubedock.pid"
 }

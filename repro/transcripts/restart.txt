@@ -1,0 +1,76 @@
+# restart: local kubedock (repro/scenarios.sh restart-stopped), then kubedock in the cluster with the README role without watch on pods
+# (repro/incluster.sh up TAG readme-nowatch --timeout 20s; repro/incluster-scenarios.sh restart). Restart cut off after 90 s, stop after 30 s.
+# The first 'fixed' in-cluster run got no API (a port-forward of the run before still held the port); rerun below it.
+
+## master 03674b4
+=== restart-stopped
+start: 204 
+stop: 204 
+pods before the restart: No resources found in kd namespace.
+restart: 204  (21 s)
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-rs-02d766af652b   1/1   Running   0     1s
+restart while running: 204  (32 s)
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-rs-02d766af652b   1/1   Running   0     1s
+kubedock-test:master in the cluster, role readme-nowatch, flags: --timeout 20s, pod IP 10.244.0.47
+## master, README role without watch on pods
+=== restart
+start: 204 
+restart: 000 (90 s)
+stop of the same container: 000 (30 s)
+kubedock log: error while watching k8s container delete: pods is forbidden: User 
+kubedock-test:fixed in the cluster, role readme-nowatch, flags: --timeout 20s, pod IP 10.244.0.49
+## fixed, README role without watch on pods
+=== restart
+start: 000 
+restart: 000 (0 s)
+stop of the same container: 000 (0 s)
+kubedock log: 
+kubedock-test:master in the cluster, role readme, flags: --timeout 20s, pod IP 10.244.0.50
+## fixed, README role without watch on pods (rerun)
+=== restart
+start: 204 
+restart: 500 (22 s)
+stop of the same container: 204 (0 s)
+kubedock log: error while watching k8s container delete: pods is forbidden: User 
+kubedock-test:master in the cluster, role readme, flags: --timeout 20s, pod IP 10.244.0.53
+## master, README role
+=== restart
+start: 204 
+restart: 204 (33 s)
+stop of the same container: 204 (0 s)
+kubedock log: 
+kubedock-test:fixed in the cluster, role readme, flags: --timeout 20s, pod IP 10.244.0.56
+## fixed, README role
+=== restart
+start: 204 
+restart: 204 (33 s)
+stop of the same container: 204 (0 s)
+kubedock log: 
+
+# branch fix-small-defects (ab793c2), image kubedock-test:small, namespace kd3, API :2485; then local
+kubedock-test:small in the cluster, role readme-nowatch, flags: --timeout 20s, pod IP 10.244.0.75
+## fix-small-defects, README role without watch on pods
+=== restart
+start: 204 
+restart: {"message":"timeout waiting for pod kubedock-rs-a755d1b4d229 to be deleted"} 500 (21 s)
+stop of the same container: 204 (0 s)
+kubedock log: error while watching k8s container delete: pods is forbidden: User 
+kubedock-test:small in the cluster, role readme, flags: --timeout 20s, pod IP 10.244.0.77
+## fix-small-defects, README role
+=== restart
+start: 204 
+restart:  204 (33 s)
+stop of the same container: 204 (0 s)
+kubedock log: 
+=== restart-stopped
+start: 204 
+stop: 204 
+pods before the restart: No resources found in kd namespace.
+restart: 204  (1 s)
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-rs-3683b5b44c17   1/1   Running   0     1s
+restart while running: 204  (33 s)
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-rs-3683b5b44c17   1/1   Running   0     2s

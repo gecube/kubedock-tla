@@ -1,0 +1,46 @@
+# joyrex2001/kubedock#140: create, two concurrent PUT /containers/{id}/archive (one file each, /tmp), start; 10 rounds.
+# repro/scenarios.sh put-archive (BIN=0.18.1 build, then master 03674b4 -race). The first master try hit a 0.18.1 still shutting down on :2475; rerun below.
+
+## 0.18.1 (88fd541)
+=== put-archive
+round 1: put 500/500, start 204, /tmp: []
+round 2: put 500/500, start 204, /tmp: []
+round 3: put 500/500, start 204, /tmp: []
+round 4: put 200/500, start 204, /tmp: [a.txt]
+round 5: put 200/500, start 204, /tmp: [a.txt]
+round 6: put 200/500, start 204, /tmp: [a.txt]
+round 7: put 200/500, start 204, /tmp: [a.txt]
+round 8: put 200/500, start 204, /tmp: [a.txt]
+round 9: put 200/500, start 204, /tmp: [a.txt]
+round 10: put 200/500, start 204, /tmp: [a.txt]
+rounds with a file missing: 10 of 10
+DATA RACE reports: 0, fatal: 0
+
+## master 03674b4
+=== put-archive
+round 1: put 200/500, start 204, /tmp: [a.txt]
+round 2: put 000/000, start 000, /tmp: []
+round 3: put 000/000, start 000, /tmp: []
+round 4: put 000/000, start 000, /tmp: []
+round 5: put 000/000, start 000, /tmp: []
+round 6: put 000/000, start 000, /tmp: []
+round 7: put 000/000, start 000, /tmp: []
+round 8: put 000/000, start 000, /tmp: []
+round 9: put 000/000, start 000, /tmp: []
+round 10: put 000/000, start 000, /tmp: []
+rounds with a file missing: 10 of 10
+DATA RACE reports: 0, fatal: 0
+## master 03674b4 (rerun)
+=== put-archive
+round 1: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 2: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 3: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 4: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 5: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 6: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 7: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 8: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 9: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 10: put 200/200, start 204, /tmp: [a.txt b.txt]
+rounds with a file missing: 0 of 10
+DATA RACE reports: 0, fatal: 0

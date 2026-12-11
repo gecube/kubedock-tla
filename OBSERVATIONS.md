@@ -129,6 +129,39 @@ labels (`repro/transcripts/foreign-pod.txt`):
   kind: start fails at once with a clear error, the foreign pod is untouched. Not changed: exec,
   logs and archive requests still address the pod by name.
 
+## After the models: open issues and small defects (2026-12-11)
+
+Not from the models. Each was reproduced on kind before a fix
+(`repro/scenarios.sh`, and `repro/incluster.sh` with
+`repro/incluster-scenarios.sh` for kubedock running in the cluster);
+regression of every scenario on master and on all fixes together:
+`regression-1211.txt`.
+
+- #140 (testcontainers-dotnet `WithResourceMapping`, "pods already
+  exists"): 0.18.1 10 of 10 rounds with a file lost; 04043bf and master
+  0 of 10. Fixed since #188 (`issue-140-put-archive.txt`).
+- #327 (`--reverse-proxy` keeps the container side open): PostgreSQL, 5
+  clients that close the socket without Terminate leave 5 backends on
+  master, 0 with the half-close from the issue (`issue-327-pg-clients.txt`).
+- #347 (README RBAC): `pods/log` has only `get`; the README role also
+  lacks `pods/attach` (`docker run -i`, `docker attach` to a running
+  container fail) and `pods/portforward` (`--port-forward` fails)
+  (`issue-347-rbac.txt`).
+- #348 (attached `docker compose up` never ends): no `die` on a natural
+  exit, no `Actor.Attributes`, label filters match everything. Fixed:
+  `--abort-on-container-exit` ends with the client's code, a project whose
+  container exits ends (`issue-348-compose.txt`).
+- events: `Publish` reads the subscriber map without the lock and sends
+  with a blocking send; `-race` reports it with docker compose on master
+  (`events-race-compose.txt`); a blocked publish only in a unit test.
+- `docker exec` in a container that is not running exits 0 without
+  running anything (`exec-not-running.txt`).
+- restart of a container without a pod waits for `--timeout`; with a
+  failing watch it never returns and blocks the container (#355 lock)
+  (`restart.txt`).
+- reaper selector `kubedock.containerid=<pod name>` never matches; tests
+  fail with `-race` and on macOS.
+
 ## Fix for 2-4
 
 Merged: #354 (6794d94: channel mutex, atomic `done`) for 3-4 and #355

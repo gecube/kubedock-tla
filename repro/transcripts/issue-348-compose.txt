@@ -1,0 +1,64 @@
+# joyrex2001/kubedock#348: docker compose v5.5.0, compose file of the issue (repro/compose-348.yaml), kubedock local, -race.
+
+## master 03674b4: up --abort-on-container-exit --exit-code-from client (75 s)
+ Network t348_default Creating 
+ Network t348_default Creating 
+ Network t348_default Created 
+ Network t348_default Created 
+ Container t348-client-1 Creating 
+ Container t348-web-1 Creating 
+ Container t348-web-1 Created 
+ Container t348-client-1 Created 
+Attaching to client-1, web-1
+client-1  | client-line1
+ Container t348-web-1 Starting 
+ Container t348-client-1 Starting 
+ Container t348-web-1 Started 
+ Container t348-client-1 Started 
+client-1  | client-line2
+client-1  | client-line3
+ Compose Stopping Gracefully Stopping... press Ctrl+C again to force
+ Container t348-client-1 Stopping 
+ Container t348-web-1 Stopping 
+ Container t348-web-1 Error Error while Stopping
+ Container t348-client-1 Error Error while Stopping
+
+(still running after 75 s)
+
+## fix-compose-events: same
+ Network t348_default Creating 
+ Network t348_default Creating 
+ Network t348_default Created 
+ Network t348_default Created 
+ Container t348-web-1 Creating 
+ Container t348-client-1 Creating 
+ Container t348-web-1 Created 
+ Container t348-client-1 Created 
+Attaching to client-1, web-1
+client-1  | client-line1
+client-1  | client-line2
+client-1  | client-line3
+ Container t348-web-1 Starting 
+ Container t348-client-1 Starting 
+ Container t348-web-1 Started 
+ Container t348-client-1 Started 
+client-1 exited with code 4
+ Compose Stopping Aborting on container exit...
+ Container t348-client-1 Stopping 
+ Container t348-web-1 Stopping 
+ Container t348-client-1 Stopped 
+ Container t348-web-1 Stopped 
+web-1 exited with code 0
+
+compose exit: 4 after 30 s
+
+## Ctrl-C (SIGINT after 15 s) and a project with only client, no abort
+master Ctrl-C: compose exit 130 after 21 s
+master client only, no abort: compose still running after 90 s
+fixed Ctrl-C: compose exit 130 after 17 s
+fixed client only, no abort: compose exit 0 after 10 s
+
+## master: event filters compose sends (kubedock -v 5)
+match label: com.docker.compose.oneoff = False
+match label: com.docker.compose.project = t348
+match type: container =

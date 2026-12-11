@@ -1,0 +1,6 @@
+# exec create in a container that was created but not started; kubedock in namespace kd5, :2490
+[master 03674b4] docker create --name exm alpine:3.20 sleep 3600; docker exec exm echo hi -> exit 0, output: []
+[master] kubedock log: error during exec: pods "kubedock-exm-c276b8cc009c" not found; POST /exec/<id>/start 200
+[master] API: exec create 201, exec start 200 (empty)
+[fix-small-defects] exec create 409 {"message":"container 718d3bf85252 is not running"}
+[fix-small-defects] docker exec: Error response from daemon: {"message":"container 718d3bf85252 is not running"}

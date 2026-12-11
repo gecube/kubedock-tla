@@ -79,4 +79,16 @@ BIN=path/to/fixed/kubedock repro/scenarios.sh ...
 repro/setup.sh down
 ```
 
+kubedock running in the cluster, with the README's role or a variant of it
+(`readme`, `readme-nowatch`, `full`); give the port-forward another port than
+a local kubedock:
+
+```sh
+API=http://127.0.0.1:2485 repro/incluster.sh up master readme --reverse-proxy
+API=http://127.0.0.1:2485 repro/incluster-scenarios.sh pg-clients   # needs a "client" python pod
+API=http://127.0.0.1:2485 repro/incluster-scenarios.sh rbac restart portforward
+API=http://127.0.0.1:2485 repro/incluster.sh down
+repro/scenarios.sh compose restart-stopped                    # local kubedock
+```
+
 The transcripts of the runs are in `repro/transcripts/`.

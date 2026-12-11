@@ -1,0 +1,25 @@
+# master 03674b4 -race, repro/scenarios.sh compose: race reports (events)
+WARNING: DATA RACE
+Read at 0x00c000259080 by goroutine 47:
+  github.com/joyrex2001/kubedock/internal/events.(*instance).Publish()
+      internal/events/events.go:42 
+  github.com/joyrex2001/kubedock/internal/server/routes/common.ContainerAttach.deferwrap3()
+      internal/server/routes/common/containers.go:269 
+  github.com/joyrex2001/kubedock/internal/server/routes.RegisterDockerRoutes.func1.func1()
+      internal/server/routes/docker.go:15 
+WARNING: DATA RACE
+Read at 0x00c00040a428 by goroutine 47:
+  github.com/joyrex2001/kubedock/internal/events.(*instance).Publish()
+      internal/events/events.go:42 
+  github.com/joyrex2001/kubedock/internal/server/routes/common.ContainerAttach.deferwrap3()
+      internal/server/routes/common/containers.go:269 
+  github.com/joyrex2001/kubedock/internal/server/routes.RegisterDockerRoutes.func1.func1()
+      internal/server/routes/docker.go:15 
+WARNING: DATA RACE
+Write at 0x00c000259080 by goroutine 137:
+  github.com/joyrex2001/kubedock/internal/events.(*instance).Subscribe()
+      internal/events/events.go:54 
+  github.com/joyrex2001/kubedock/internal/server/routes/docker.Events()
+      internal/server/routes/docker/system.go:74 
+  github.com/joyrex2001/kubedock/internal/server/routes.RegisterDockerRoutes.func1.func1()
+      internal/server/routes/docker.go:15 
