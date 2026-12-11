@@ -2,7 +2,11 @@
 
 The ledger: what the models found, what was reproduced on a cluster, what
 was not, and what is still open. kubedock `04043bf` (master, 2026-12-11)
-unless stated. Nothing here is reported upstream yet.
+unless stated.
+
+Reported 2026-12-11: overview joyrex2001/kubedock#357; finding 1 in #349
+(PR #353), 2 in #350 (PR #355, on top of #354), 3 and 4 in #351
+(PR #354), 5 in #352 (PR #356).
 
 ## Reproduced on a cluster
 
