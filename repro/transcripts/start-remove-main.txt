@@ -1,0 +1,13 @@
+# kubedock 04043bf (-race) --reverse-proxy; alpine:3.20 sleep 3600, ExposedPorts 8080 (nothing listens)
+$ repro/scenarios.sh start-remove
+=== start-remove
+created 22d9fab94b8d
+remove: 204 
+inspect: 404 {"message":"container 22d9fab94b8ddcb3e32697cb25c0f20da4bc13e389dac9832775eb5b51652614 not found"}
+start (async): 204 
+after the start returned:
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-startremove-22d9fab94b8d   1/1   Terminating   0     11s
+  svc: No resources found in kd namespace.
+list: 200 [{"Created":1796990573,"HostConfig":{"LogConfig":{"Config":{},"Type":"json-file"},"Mounts":[],"NetworkMode":"bridge"},"Id":"22d9fab94b8ddcb3e32697cb25c0f20d
+reverse proxy port 55759: 

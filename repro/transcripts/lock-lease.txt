@@ -1,0 +1,28 @@
+# two kubedocks with --lock in namespace kd; A reaches the API server through tcpfreeze.py, which is frozen
+$ repro/scenarios.sh lock-lease                 # kubedock 04043bf (-race)
+=== lock-lease
+lease holder: a8232967cdd5
+A ping: 200 OK   B ping: 000 
+freeze A's connection to the API server
+A log: lost lock on namespace kd 
+lease holder now: af8847b798fc (B: kubedock.id=af8847b798fc)
+thaw A's connection
+A ping: 200 OK   B ping: 200 OK
+A create: 614c48d90987, start: 204 
+  pod: kubedock-afterloss-614c48d90987   1/1   Running   0     1s
+A process alive: yes
+# A log: acquired 13:14:44, "lost lock on namespace kd" 13:15:29; B acquired 13:15:57
+
+$ BIN=repro/out/kubedock-lockexit repro/scenarios.sh lock-lease   # fix-lock-lost-exit 88f98fe
+=== lock-lease
+lease holder: d5c54ff5b8ce
+A ping: 200 OK   B ping: 000 
+freeze A's connection to the API server
+A log: lost lock on namespace kd, exiting 
+lease holder now: ecb10764b201 (B: kubedock.id=ecb10764b201)
+thaw A's connection
+A ping: 000    B ping: 200 OK
+A create: , start: 000 
+  pod: No resources found in kd namespace.
+A process alive: no
+# A: "lost lock ... exiting" 13:46:34, "timeout pruning resources" 13:46:44 (API still frozen), exit; B acquired 13:47:19

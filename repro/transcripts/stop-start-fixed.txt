@@ -1,0 +1,23 @@
+# kubedock fix-start-terminating-pod b361eb7 (-race)
+$ BIN=repro/out/kubedock-fresh repro/scenarios.sh stop-start
+=== stop-start
+created d4b88b0da9e1 (nginx:1.27-alpine null)
+start: 204 
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-d4b88b0da9e1   1/1   Running   0     1s
+stop:  204 
+start: 204 
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-d4b88b0da9e1   1/1   Running   0     1s
+after 5s:
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-d4b88b0da9e1   1/1   Running   0     6s
+after 15s:
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-d4b88b0da9e1   1/1   Running   0     16s
+after 35s:
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-d4b88b0da9e1   1/1   Running   0     37s
+exec:  201 {"Id":"fbc00e1b27812d59e502301b693d679a807e146c044e8d74e321951b19d9b510"}
+remove: 204 
+# kubedock log: "pod kubedock-stopstart-d4b88b0da9e1 is being deleted, waiting until it is gone" (1x)

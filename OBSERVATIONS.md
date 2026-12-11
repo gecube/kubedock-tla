@@ -1,0 +1,167 @@
+# Observations
+
+The ledger: what the models found, what was reproduced on a cluster, what
+was not, and what is still open. kubedock `04043bf` (master, 2026-12-11)
+unless stated. Nothing here is reported upstream yet.
+
+## Reproduced on a cluster
+
+kind v1.37.0, kubedock built with `-race` and run locally against it
+(`repro/`). Transcripts in `repro/transcripts/`.
+
+### 1. A start right after a stop or kill takes over the Pod that is being deleted
+
+`ContainerStop` and `ContainerKill` delete the Pod and return; the Pod is
+still there, terminating. A start of the same container (testcontainers-go
+`Container.Stop` then `Container.Start`, `docker stop` then `docker start`)
+creates the Pod under the same name (`types.Container.GetPodName`), gets
+`AlreadyExists`, and since #188 (0b6084b, "start container idempotency")
+takes it as a duplicate request. `waitReadyState` sees the main container
+of the terminating Pod still running (`GetContainerStatus` does not look at
+`deletionTimestamp`), the start returns 204, and the Pod disappears a moment
+later. kubedock keeps reporting the container as running.
+
+- nginx: on the first try, every time (`stop-start-main.txt`): the start
+  returns 204 with the Pod `Terminating`; 5 s later there is no Pod; inspect
+  says `Running=true` at 35 s.
+- Model: `stop;start` and `kill;start`, `PodWhenRunning`, every forwarding
+  mode; fixed by `+fresh` only.
+- Fix: branch `fix-start-terminating-pod` b361eb7 (local, ~/src/kubedock):
+  `createPod` waits until a Pod that is being deleted is gone (up to the
+  start timeout) and creates it again; an existing Pod that is not being
+  deleted is still a duplicate request. Unit tests with the fake clientset
+  (the wait test fails with the old behaviour); kind: the start waits for
+  the old Pod and the new one keeps running (`stop-start-fixed.txt`).
+- Before #188 the same sequence would fail with `pods "..." already
+  exists` (code reading of 0b6084b^, not run).
+
+### 2. A remove (or stop, kill) during a start is undone by the start
+
+No handler locks the container. A remove that arrives while a start still
+runs deletes the Pod and the database row and returns 204; the start then
+saves the container again (`common.StartContainer` ends with
+`SaveContainer`, an upsert of the same pointer). The removed container is
+back in the list as running, with no Pod.
+
+- With `--reverse-proxy` the start waits up to 5 s for the container port
+  after the Pod is running (`tcpproxy.go` `waitUntilRemoteAcceptsConnection`,
+  `reverseProxy` waits for all proxies): a remove in that window does it
+  every time (`start-remove-main.txt`). Without the proxy the window is the
+  1 s poll of `waitReadyState` plus the API calls after it.
+- A stop and a remove at the same time: in 5 of 30 rounds the container is
+  listed again after both returned 204 (`stop-remove.txt`): the stop's
+  `SaveContainer` runs after the remove's `DeleteContainer`.
+- Model: `start+remove`, `start+stop`, `start+kill` (resurrect,
+  leak-removed, leak-stopped, running-no-pod), `stop+remove`,
+  `kill+remove` (resurrect). `+recheck` (check the database before saving)
+  does not fix it; `+lock` does.
+
+### 3. Lost stop channels: reverse proxies that a stop never reaches
+
+`reverseProxy` starts one goroutine per port, and each appends its stop
+channel to `tainr.StopChannels` (`deploy.go:270`) with no lock. A lost
+append leaves a proxy whose listener stays bound after the container is
+stopped and removed.
+
+- 6 ports, 8 containers: one container kept 4 of its 6 host ports
+  listening after stop and remove (`multi-port.txt`); `-race` reports
+  `AddStopChannel` races between the per-port goroutines.
+- Model: `start;stop` with two ports under `--reverse-proxy`
+  (`ProxiesStoppable`, `NothingLeftWhenStopped`), also without any overlap
+  between requests.
+
+### 4. Concurrent SignalStop / SignalDetach panic
+
+`SignalStop` and `SignalDetach` send on and close every channel of the
+slice, then reset it, with no lock. Two at once (stop and remove, two
+removes, an attach's deferred `SignalDetach` and a stop) send on or close
+a closed channel.
+
+- Not seen on the cluster: 0 panics in 30 stop+remove rounds (the window is
+  the loop over the slice).
+- Unit test `TestStopChannelsConcurrent` against the code of `04043bf`:
+  fails (channels never signalled) and, with `-race`, `panic: send on
+  closed channel` plus data race reports.
+- Model: `NoPanic` in `stop+remove`, `kill+remove`, `remove+remove` (with
+  forwarding), `attach+stop`, `attach+remove`.
+
+### 5. `--lock`: an instance that lost the Lease keeps serving
+
+`OnStoppedLeading` only logs. The context of `run` is cancelled, but
+`server.Run` only removes the unix socket on `ctx.Done`; the gin TCP
+listener keeps serving. The other instance takes the Lease and both create
+containers in the namespace (`lock-lease.txt`: A cut off from the API
+server for longer than the renew deadline logs "lost lock", B takes the
+Lease, A still answers and starts a Pod).
+
+- Model `LockLease.tla`: `CutPod`, `CutServes` violated on main;
+  `CutExit` (exit on a lost Lease) passes; `PauseExit` shows what exiting
+  cannot cover: a holder process that does not run at all for longer than
+  the Lease (no fencing in client-go leader election).
+- Fix: branch `fix-lock-lost-exit` 88f98fe: clean up this instance's
+  resources (at most 10 s) and exit; a lock released on shutdown is left to
+  the exit handler. kind: A logs "lost lock ..., exiting", exits; B takes
+  the Lease after that.
+
+## Fix for 2-4
+
+Branch `fix-container-lock` (local, ~/src/kubedock):
+
+- 2b11da8: a lock in `types.Container` held by start, restart, stop, kill,
+  remove (docker and libpod), attach while it starts the container,
+  put-archive, rename, network connect/disconnect and the reaper; a
+  `Removed` flag checked after taking the lock; a mutex for the channel
+  slices, `SignalStop`/`SignalDetach` swap the slice out and signal only
+  what they took.
+- 20013d9: the `done` flag of `reverseproxy.Proxy` is atomic (`-race`
+  reported it in every run with `--reverse-proxy`).
+- Tests: `TestRemoveDuringStart` (fake backend whose start blocks; fails
+  without the lock in `ContainerStart`: "container is back in the database
+  after it was removed"), `TestStopChannelsConcurrent`,
+  `TestAttachChannelsConcurrent` (fail on `04043bf`).
+- kind: start-remove: the remove waits for the start, the container stays
+  removed; stop+remove: 0 of 30 listed again; multi-port: 0 of 8.
+
+## Data races without an observed effect
+
+- Two `PUT archive` requests at the same time with `--pre-archive`
+  (testcontainers-dotnet copies resource mappings concurrently, #140):
+  `-race` reports the append to `tainr.PreArchives`; no file was lost in 20
+  rounds. Without `--pre-archive` both requests run `StartContainer`;
+  `-race` reports its writes. Both are under the lock in
+  `fix-container-lock`.
+- Reads stay unlocked: inspect, list and wait read the container fields,
+  and `UpdateContainerStatus` writes some of them, without the lock. Not
+  changed (a larger change; nothing observed).
+
+## Not bugs, or by design
+
+- Every instance's reaper deletes all `kubedock=true` resources older than
+  `reapmax` + 15 min, also those of other instances; `--prune-start`
+  deletes those of all instances. Both documented in the README.
+- `DeleteContainersOlderThan` deletes Services and ConfigMaps by
+  `kubedock.containerid=<pod name>`, which never matches (the label is the
+  short id); `DeleteServicesOlderThan`/`DeleteConfigMapsOlderThan` remove
+  them in the same run anyway. Dead code, no effect.
+- Restart of a container that has no Pod (stopped) waits the full timeout
+  for a Pod delete event that never comes, then starts (code reading, not
+  run). Slow, not wrong.
+
+## Model corrections and notes
+
+- A terminating Pod still reports its main container as running; the first
+  model let `waitReadyState` see only "running" or "gone", which hid
+  finding 1.
+- `-race` misses some races between handlers: klog's mutex orders the
+  goroutines that log (both handlers log in `SignalDetach`). Effects were
+  checked on the cluster instead.
+- With `-race` the existing tests `TestContainerWaitStreamsExitCode`
+  (routes/docker) and the reverseproxy tests (`helloServer` helper) report
+  races on master too; `copyhelper` `TestExtract` fails on master on macOS.
+
+## Open
+
+- Panics of finding 4 on a cluster (only the unit test so far).
+- A lost pre-archive file (only the race report so far).
+- Whether the maintainer prefers a per-container lock or another way
+  (for example cancelling a running start when the container is removed).

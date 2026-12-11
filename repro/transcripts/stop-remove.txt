@@ -1,0 +1,13 @@
+# 30 rounds: nginx:1.27-alpine with port 80, started, then stop and remove sent at the same time; --reverse-proxy
+$ N=30 repro/scenarios.sh stop-remove          # kubedock 04043bf (-race)
+=== stop-remove
+stop/remove HTTP codes per round: 204/204 (all 30 rounds)
+rounds where the container is listed again: 5
+panics recovered by gin: 0
+DATA RACE reports: 1        # reverseproxy.Proxy done flag
+
+$ BIN=repro/out/kubedock-lock N=30 repro/scenarios.sh stop-remove   # fix-container-lock 2b11da8
+=== stop-remove
+rounds where the container is listed again: 0
+panics recovered by gin: 0
+DATA RACE reports: 1        # reverseproxy.Proxy done flag (fixed in 20013d9)

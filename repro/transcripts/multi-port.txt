@@ -1,0 +1,19 @@
+# --reverse-proxy, alpine:3.20 sleep 3600 with 6 exposed ports, start, stop, remove, 7 s later check the host ports
+$ N=8 P=6 repro/scenarios.sh multi-port        # kubedock 04043bf (-race)
+=== multi-port
+container 1 (13b389051e4b): ports [55834 55835 55836 55837 55838 55839] still listening after stop+remove: [55834 55835 55837 55839]
+container 2 (bd30495e1ef2): ports [56100 56101 56102 56103 56104 56099] still listening after stop+remove: []
+container 3 (edeb81d1c3a0): ports [56462 56463 56464 56465 56466 56467] still listening after stop+remove: []
+container 4 (182e8de0369f): ports [56899 56900 56901 56902 56897 56898] still listening after stop+remove: []
+container 5 (6cdceff476be): ports [57232 57233 57234 57235 57236 57231] still listening after stop+remove: []
+container 6 (de88292f239b): ports [57405 57406 57407 57408 57409 57404] still listening after stop+remove: []
+container 7 (08ae5db5f9f1): ports [57594 57595 57590 57591 57592 57593] still listening after stop+remove: []
+container 8 (77b3d0e850b2): ports [57767 57768 57769 57770 57771 57772] still listening after stop+remove: []
+containers with a proxy left listening: 1 of 8
+DATA RACE reports: 6
+# race reports: 5 x types.(*Container).AddStopChannel (write/read, growslice) between the
+# per-port goroutines of backend.(*instance).reverseProxy; 1 x reverseproxy.Proxy done flag
+
+$ BIN=repro/out/kubedock-lock N=8 P=6 repro/scenarios.sh multi-port   # fix-container-lock 2b11da8
+containers with a proxy left listening: 0 of 8
+DATA RACE reports: 1        # reverseproxy.Proxy done flag (fixed in 20013d9)

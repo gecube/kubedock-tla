@@ -1,0 +1,22 @@
+# kubedock 04043bf (-race), nginx:1.27-alpine, kind v1.37.0, 2026-12-11
+$ repro/scenarios.sh stop-start
+=== stop-start
+created f5ce52a60ba1 (nginx:1.27-alpine null)
+start: 204 
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-f5ce52a60ba1   1/1   Running   0     2s
+stop:  204 
+start: 204 
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-f5ce52a60ba1   1/1   Terminating   0     2s
+after 5s:
+inspect: Running=True Status=running ExitCode=0
+  pod: No resources found in kd namespace.
+after 15s:
+inspect: Running=True Status=running ExitCode=0
+  pod: No resources found in kd namespace.
+after 35s:
+inspect: Running=True Status=running ExitCode=0
+  pod: No resources found in kd namespace.
+exec:  201 {"Id":"a9662d6949dcfb6362e81ff899ca4d825be42b3cd4029711697bc7d52aa7effa"}
+remove: 204

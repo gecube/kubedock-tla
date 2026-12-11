@@ -1,0 +1,13 @@
+# kubedock fix-container-lock 2b11da8 (-race) --reverse-proxy
+$ BIN=repro/out/kubedock-lock repro/scenarios.sh start-remove
+=== start-remove
+created a34f5bfdeb53
+start (async): 204 
+remove: 204 
+inspect: 404 {"message":"container a34f5bfdeb537c5501120901eea38eb8f5628a8f5fbe5929ad1ad78da04ab7f8 not found"}
+after the start returned:
+inspect: 404 {"message":"container a34f5bfdeb537c5501120901eea38eb8f5628a8f5fbe5929ad1ad78da04ab7f8 not found"}
+  pod: kubedock-startremove-a34f5bfdeb53   1/1   Terminating   0     12s
+  svc: No resources found in kd namespace.
+list: 200 []
+reverse proxy port 61798: 
