@@ -10,12 +10,14 @@ cleanup_ns() { k delete pods,svc,cm -l kubedock=true --wait=false >/dev/null 2>&
 # Stop a running container, then start it again right away (testcontainers-go
 # Container.Stop, then Container.Start).  IMAGE/CMD pick how fast the old Pod
 # goes away: nginx exits on SIGTERM, "sleep" as PID 1 ignores it (30 s grace).
+# OP=kill uses kill instead of stop.
 sc_stop_start() {
   img=${IMAGE:-nginx:1.27-alpine}; cmd=${CMD:-null}
   start_kubedock "${LOG:-stop-start}" "$@" || return 1
   id=$(create stopstart "$img" "$cmd" 80); echo "created ${id:0:12} ($img $cmd)"
   echo "start: $(d POST /containers/$id/start)"; state "$id"; pods "$id"
-  echo "stop:  $(d POST /containers/$id/stop)"
+  op=${OP:-stop}
+  echo "$op:  $(d POST /containers/$id/$op)"
   echo "start: $(d POST /containers/$id/start)"; state "$id"; pods "$id"
   for t in 5 15 35; do
     sleep $(( t - ${prev:-0} )); prev=$t

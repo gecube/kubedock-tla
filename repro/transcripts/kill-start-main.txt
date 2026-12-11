@@ -1,0 +1,23 @@
+# kubedock 04043bf (-race), nginx:1.27-alpine; kill instead of stop
+$ OP=kill repro/scenarios.sh stop-start
+=== stop-start
+created ba07b6146aaa (nginx:1.27-alpine null)
+start: 204 
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-ba07b6146aaa   1/1   Running   0     22s
+kill:  204 
+start: 204 
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-ba07b6146aaa   1/1   Terminating   0     24s
+after 5s:
+inspect: Running=False Status=exited ExitCode=0
+  pod: No resources found in kd namespace.
+after 15s:
+inspect: Running=False Status=exited ExitCode=0
+  pod: No resources found in kd namespace.
+after 35s:
+inspect: Running=False Status=exited ExitCode=0
+  pod: No resources found in kd namespace.
+exec:  201 {"Id":"b3e870cead3fb8116be21e3aa73e61eef22c094c4ff9fcb0826bc0d57ba0f080"}
+remove: 204
+# inspect polled the terminating pod while nginx had exited on SIGTERM: "exited", code 0
