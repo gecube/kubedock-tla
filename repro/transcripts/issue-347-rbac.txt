@@ -33,3 +33,30 @@ kubedock log, forbidden:
 ## master, README role: docker attach --no-stdin to a running container (8 s)
 attach output lines: 0
 kubedock log: cannot create resource "pods/attach"
+
+# 2026-12-11 later: the role of the docs fix (repro/incluster.sh ... docs): pods/log get only, pods/attach, pods/portforward; namespace kd3, API :2485
+## master, role of the docs fix
+=== rbac
+run -d: 3df9dcf273ae
+logs: hello-from-logs tick 
+exec: exec-ok 
+run -i (attach with stdin): got-hi 
+attach --no-stdin to the running container, 8 s: 1 lines
+kubedock log, forbidden: 
+kubedock-test:master in the cluster, role docs, flags: --port-forward, pod IP 10.244.0.86
+=== portforward
+run -d -p 18080:80: 0bd2d3d1456e
+wget in the kubedock pod: <title>Welcome to nginx!
+kubedock log, forbidden: 
+kubedock-test:master in the cluster, role readme, flags: , pod IP 10.244.0.88
+## master, README role (as on master)
+=== rbac
+run -d: 4520facc3a71
+logs: hello-from-logs tick 
+exec: exec-ok 
+run -i (attach with stdin): no answer in 60 s
+attach --no-stdin to the running container, 8 s: 0 lines
+kubedock log, forbidden: forbidden: User "system:serviceaccount:kd3:kubedock" cannot create resource "pods/attach" 
+
+# docker attach --no-stdin to a running container (role docs): 1 line in 8 s while the container printed ~9 (an open question, not RBAC);
+# killing docker attach with SIGTERM stops the container: --sig-proxy forwards the signal, as with Docker.

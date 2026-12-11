@@ -25,7 +25,7 @@ sc_pg_clients() {
 # the docker CLI.
 sc_rbac() {
   export DOCKER_HOST=${API/http/tcp}
-  echo "run -d: $(docker run -d --name hello alpine:3.20 sh -c 'echo hello-from-logs; sleep 3600' 2>&1 | cut -c1-12)"
+  echo "run -d: $(docker run -d --name hello alpine:3.20 sh -c 'echo hello-from-logs; while true; do echo tick; sleep 1; done' 2>&1 | cut -c1-12)"
   sleep 2
   echo "logs: $(docker logs hello 2>&1 | head -2 | tr '\n' ' ')"
   echo "exec: $(docker exec hello echo exec-ok 2>&1 | head -2 | tr '\n' ' ')"
@@ -37,6 +37,9 @@ sc_rbac() {
   else
     echo "run -i (attach with stdin): $(head -3 "$OUTDIR/stdin.out" | tr '\n' ' ')"
   fi
+  (docker attach --no-stdin hello >"$OUTDIR/attach.out" 2>&1) & p=$!
+  sleep 8; pkill -f 'docker attach --no-stdin hello'; wait "$p" 2>/dev/null
+  echo "attach --no-stdin to the running container, 8 s: $(grep -c . "$OUTDIR/attach.out") lines"
   echo "kubedock log, forbidden: $(k logs kubedock 2>&1 | grep -o 'forbidden: User "[^"]*" cannot [a-z]* resource "[^"]*"' | sort -u | tr '\n' ' ')"
   docker rm -f hello stdin >/dev/null 2>&1
 }

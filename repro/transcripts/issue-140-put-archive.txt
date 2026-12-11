@@ -44,3 +44,18 @@ round 9: put 200/200, start 204, /tmp: [a.txt b.txt]
 round 10: put 200/200, start 204, /tmp: [a.txt b.txt]
 rounds with a file missing: 0 of 10
 DATA RACE reports: 0, fatal: 0
+
+## 04043bf (after #188, before #355), -race
+=== put-archive
+round 1: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 2: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 3: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 4: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 5: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 6: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 7: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 8: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 9: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 10: put 200/200, start 204, /tmp: [a.txt b.txt]
+rounds with a file missing: 0 of 10
+DATA RACE reports: 2, fatal: 0

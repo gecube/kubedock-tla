@@ -20,3 +20,45 @@ client backends before: 0
 5 connections, close
   client backends left after 'close': 0
 remove: 204 
+
+# 2026-12-11 later: images per branch, namespace kd3, API :2485 (the run of 'fixed' without a client pod is void)
+kubedock-test:halfclose in the cluster, role readme, flags: --reverse-proxy, pod IP 10.244.0.100
+## halfclose, --reverse-proxy
+=== pg-clients
+start: 204 
+client backends before: 0
+5 connections, terminate
+  client backends left after 'terminate': 0
+5 connections, close
+  client backends left after 'close': 0
+remove: 204 
+kubedock-test:master in the cluster, role readme, flags: --reverse-proxy, pod IP 10.244.0.103
+## master, --reverse-proxy
+=== pg-clients
+start: 204 
+client backends before: 0
+5 connections, terminate
+  client backends left after 'terminate': 0
+5 connections, close
+  client backends left after 'close': 5
+remove: 204 
+## fixed (all fixes, combined-check 267dda1), --reverse-proxy
+=== pg-clients
+start: 204 
+client backends before: 0
+5 connections, terminate
+  client backends left after 'terminate': 0
+error: cannot exec into a container in a completed pod; current phase is Failed
+  client backends left after 'close': 0
+remove: 204 
+Error from server (NotFound): pods "client" not found
+## fixed (all fixes, combined-check 267dda1), --reverse-proxy (rerun; the run above had no client pod)
+kubedock-test:fixed in the cluster, role readme, flags: --reverse-proxy, pod IP 10.244.0.108
+=== pg-clients
+start: 204 
+client backends before: 0
+5 connections, terminate
+  client backends left after 'terminate': 0
+5 connections, close
+  client backends left after 'close': 0
+remove: 204 

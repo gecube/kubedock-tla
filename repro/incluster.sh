@@ -10,16 +10,28 @@
 # ROLE: readme         the README role as it is
 #       readme-nowatch the README role without watch on pods
 #       full           the README role with pods/attach and pods/portforward
+#       docs           the README role of the docs fix: pods/log get only, with
+#                      pods/attach and pods/portforward
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
 role() {
   local watch='"watch", ' extra=''
   [ "$1" = readme-nowatch ] && watch=''
+  local logverbs='"list", "get"'
   [ "$1" = full ] && extra='
   - apiGroups: [""]
     resources: ["pods/attach", "pods/portforward"]
     verbs: ["create"]'
+  # docs: the role as the README has it after joyrex2001/kubedock#347, with
+  # its optional pods/attach and pods/portforward rules
+  [ "$1" = docs ] && { logverbs='"get"'; extra='
+  - apiGroups: [""]
+    resources: ["pods/attach"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["pods/portforward"]
+    verbs: ["create"]'; }
   cat <<EOF
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -32,7 +44,7 @@ rules:
     verbs: ["create", "get", "list", "delete", ${watch}]
   - apiGroups: [""]
     resources: ["pods/log"]
-    verbs: ["list", "get"]
+    verbs: [${logverbs}]
   - apiGroups: [""]
     resources: ["pods/exec"]
     verbs: ["create"]
@@ -73,7 +85,14 @@ EOF
   # API=http://127.0.0.1:2485)
   kubectl -n "$NS" port-forward pod/kubedock "${API##*:}:2475" >"$OUTDIR/port-forward.log" 2>&1 &
   echo $! >"$OUTDIR/port-forward.pid"
-  for _ in $(seq 50); do curl -s "$API/_ping" >/dev/null && break; sleep 0.2; done
+  # kubedock listens a moment after the pod is ready; restart the
+  # port-forward until it answers
+  for _ in $(seq 10); do
+    for _ in $(seq 10); do curl -s "$API/_ping" >/dev/null && break 2; sleep 0.5; done
+    kill "$(cat "$OUTDIR/port-forward.pid")" 2>/dev/null; sleep 1
+    kubectl -n "$NS" port-forward pod/kubedock "${API##*:}:2475" >"$OUTDIR/port-forward.log" 2>&1 &
+    echo $! >"$OUTDIR/port-forward.pid"
+  done
   curl -sf "$API/_ping" >/dev/null || { echo "no docker API on $API"; tail -3 "$OUTDIR/port-forward.log"; exit 1; }
   echo "kubedock-test:$tag in the cluster, role $r, flags: $*, pod IP $(k get pod kubedock -o jsonpath='{.status.podIP}')"
 }
