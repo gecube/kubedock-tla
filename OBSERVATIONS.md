@@ -108,6 +108,25 @@ Lease, A still answers and starts a Pod).
   the exit handler. kind: A logs "lost lock ..., exiting", exits; B takes
   the Lease after that.
 
+### 6. A pod with the container's pod name that something else created
+
+Found from a question, not from the model. The pod name is fixed per
+container (`kubedock-<name>-<short id>`); when a pod with that name exists,
+the start takes it as a duplicate request (#188) without looking at its
+labels (`repro/transcripts/foreign-pod.txt`):
+
+- its container is not called `main`: the start times out (`--timeout`)
+  and deletes the pod by name: kubedock deletes a pod it did not create;
+- it is called `main`: the start returns 204 at once, inspect says running,
+  exec runs in that pod; remove leaves it (delete by label).
+- Fix: branch `fix-start-foreign-pod` 9c65a4e on top of
+  `fix-start-terminating-pod`: an existing pod is a duplicate only with the
+  container's `kubedock.containerid` label, otherwise the start fails; a
+  failed start deletes the pod only if it is the container's, with its UID
+  as a precondition. Tests fail without each half. kind: start fails at
+  once with a clear error, the foreign pod is untouched. Not changed: exec,
+  logs and archive requests still address the pod by name.
+
 ## Fix for 2-4
 
 Branches (local, ~/src/kubedock): `fix-stop-channels` (20a485a channel

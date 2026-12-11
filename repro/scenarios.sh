@@ -212,4 +212,29 @@ sc_start_remove_loop() {
   echo "rounds where the removed container is back: $back of $n"
 }
 
+# A pod with the name kubedock will use for a container already exists in
+# the namespace, created by something else (no kubedock labels).
+# MAIN=1: its container is called "main" (as kubedock's own is).
+sc_foreign_pod() {
+  log=${LOG:-foreign-pod}; cname=${MAIN:+main}; cname=${cname:-app}
+  start_kubedock "$log" --timeout 20s "$@" || return 1
+  id=$(create foreign alpine:3.20 '["sleep","3600"]'); pod="kubedock-foreign-${id:0:12}"
+  k run "$pod" --image=nginx:1.27-alpine --labels=owner=someone-else --env=FOREIGN=yes \
+    --overrides="{\"spec\":{\"containers\":[{\"name\":\"$cname\",\"image\":\"nginx:1.27-alpine\",\"env\":[{\"name\":\"FOREIGN\",\"value\":\"yes\"}]}]}}" >/dev/null
+  k wait --for=condition=Ready "pod/$pod" --timeout=60s >/dev/null
+  echo "foreign pod: $(k get pod "$pod" --no-headers -o custom-columns=NAME:.metadata.name,UID:.metadata.uid,LABELS:.metadata.labels,CONTAINER:.spec.containers[0].name)"
+  t0=$(date +%s)
+  echo "start: $(d POST /containers/$id/start) ($(( $(date +%s) - t0 )) s)"
+  state "$id"
+  echo "foreign pod after the start: $(k get pod "$pod" --no-headers -o custom-columns=UID:.metadata.uid,DEL:.metadata.deletionTimestamp 2>&1)"
+  eid=$(d POST /containers/$id/exec '{"Cmd":["printenv","FOREIGN"],"AttachStdout":true,"Tty":true}' | sed -n 's/.*"Id":"\([0-9a-f]*\)".*/\1/p')
+  [ -n "$eid" ] && echo "exec printenv FOREIGN in the container: $(curl -s -X POST -H 'Content-Type: application/json' --data '{"Detach":false,"Tty":true}' "$API/exec/$eid/start" | tr -d '\r')"
+  echo "remove: $(d DELETE "/containers/$id")"
+  sleep 3
+  echo "foreign pod after the remove: $(k get pod "$pod" --no-headers -o custom-columns=UID:.metadata.uid,DEL:.metadata.deletionTimestamp 2>&1)"
+  echo "services selecting the container: $(k get svc -l kubedock.containerid=${id:0:12} --no-headers 2>&1)"
+  k delete pod "$pod" --ignore-not-found --wait=false >/dev/null
+  stop_kubedock; cleanup_ns
+}
+
 for s in "$@"; do echo "=== $s"; "sc_${s//-/_}"; done

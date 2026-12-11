@@ -1,0 +1,37 @@
+# A pod with the name kubedock uses for a container exists already, created by something else
+# (kubectl run, label owner=someone-else, no kubedock labels). kubedock --timeout 20s.
+
+$ repro/scenarios.sh foreign-pod                 # 04043bf; the foreign pod's container is "app"
+=== foreign-pod
+foreign pod: kubedock-foreign-3a3583e5f363   6304ecf0-1311-4dfd-ad3c-4eaa218a5ed7   map[owner:someone-else]   app
+start: 500 {"message":"timeout starting container"} (20 s)
+inspect: Running=False Status=created ExitCode=0
+foreign pod after the start: 6304ecf0-1311-4dfd-ad3c-4eaa218a5ed7   2026-12-11T13:52:07Z
+exec printenv FOREIGN in the container: 
+remove: 204 
+foreign pod after the remove: Error from server (NotFound): pods "kubedock-foreign-3a3583e5f363" not found
+
+$ MAIN=1 repro/scenarios.sh foreign-pod          # 04043bf; the foreign pod's container is "main"
+=== foreign-pod
+foreign pod: kubedock-foreign-48b47bb54b6d   209bd0d5-4977-417a-9b58-4c3775084380   map[owner:someone-else]   main
+start: 204  (0 s)
+inspect: Running=True Status=running ExitCode=0
+foreign pod after the start: 209bd0d5-4977-417a-9b58-4c3775084380   <none>
+exec printenv FOREIGN in the container: yes
+remove: 204 
+foreign pod after the remove: 209bd0d5-4977-417a-9b58-4c3775084380   <none>
+
+$ BIN=repro/out/kubedock-foreign repro/scenarios.sh foreign-pod          # fix-start-foreign-pod 9c65a4e
+start: 500 {"message":"pod kubedock-foreign-79b4df552746 already exists and was not created by kubedock for this container"} (0 s)
+inspect: Running=False Status=created ExitCode=0
+foreign pod after the start: cd0c940f-5bfd-4a5a-ae21-240f9be86170   <none>
+remove: 204 
+foreign pod after the remove: cd0c940f-5bfd-4a5a-ae21-240f9be86170   <none>
+
+$ BIN=repro/out/kubedock-foreign MAIN=1 repro/scenarios.sh foreign-pod
+start: 500 {"message":"pod kubedock-foreign-2fe52f39c01c already exists and was not created by kubedock for this container"} (0 s)
+inspect: Running=False Status=created ExitCode=0
+foreign pod after the start: 2966ed9a-f079-4c68-98c9-d220ab2b63e0   <none>
+exec printenv FOREIGN in the container: yes      # exec still goes to the pod by name (not changed)
+remove: 204 
+foreign pod after the remove: 2966ed9a-f079-4c68-98c9-d220ab2b63e0   <none>
