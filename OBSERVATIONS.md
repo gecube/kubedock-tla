@@ -167,8 +167,16 @@ regression of every scenario on master and on all fixes together:
   docker run -i --rm alpine cat` hangs, `echo | docker run -i ... loop`
   prints nothing. `docker start -ai` sends no stdin because inspect lacks
   `OpenStdin`. `-race`: `waitConditionMet` reads `AttachChannels` without
-  `chMu`. Fixed on branch `fix-stdin-once` (3 commits); still lost: output
-  written before the attach connects (`line1` of the loop).
+  `chMu`. Reported in #365, fix PR #366 (3 commits). The output written
+  before the attach connects (`line1` of the loop, `before` of
+  `echo before; cat`) was lost too: since #322 an attach that starts the
+  container reads the output from the logs except with stdin. Reported in
+  #367, fix PR #368 (output from the logs, stdin through an attach of stdin
+  only; with a tty unchanged). Transcript `stdin-once.txt`.
+- #364 itself: its exit watch (`waitExit`) raced with the wait handler on
+  the status fields, `-race` with every `docker run` (4 reports in 5 runs).
+  Third commit of #364: a status lock in `types.Container`. Regression of
+  every scenario with all open fixes: `regression-all-1211.txt`, clean.
 - attach without TTY through `kubectl port-forward` (kubedock in the
   cluster) loses the output after about 1 s: the docker CLI half-closes, and
   the runtime's port-forward ends the forward 1 s (containerd, CRI-O) or
