@@ -1,0 +1,137 @@
+# docker run -i with stdin from a pipe, and the attach that starts the container (repro/scenarios.sh stdin).
+# kind v1.37.0, containerd 2.3.4, kubedock built with -race, local, 2026-12-11. Each run cut off after 60 s;
+# a cut-off run is killed with its process group.
+#   master 03674b4; stdinonce = fix-stdin-once (aa4d2ca StdinOnce to the pod, 60e4522 OpenStdin/StdinOnce in inspect,
+#   621aa94 AttachChannels under chMu); attachout = fix-attach-stdin-output 224a24e (output from the logs, stdin through
+#   an attach of stdin only, no tty); both = stdinonce + attachout.
+
+## Docker (OrbStack), for reference
+script on stdin: first done (exit 0, 2 s)
+echo | loop of 5 lines: line1 line2 line3 line4 line5 (exit 0)
+echo hi | cat: hi
+stdin open for 3 s: a b
+echo hi | print, then cat: before hi
+tty (script): t1 t2
+no -i: x y
+create -i, start -ai: s1 s2
+
+## master
+script on stdin: still running after 60 s
+  output: first 
+  pods:  1 Running 
+echo | loop of 5 lines: exit 0 after 7 s
+  output: 
+  pods:  1 Completed  1 Terminating 
+echo hi | cat: still running after 60 s
+  output: 
+  pods:  1 Running 
+stdin open for 3 s: still running after 60 s
+  output: a b 
+  pods:  1 Running 
+echo hi | print, then cat: still running after 60 s
+  output: 
+  pods:  1 Running 
+tty (script): exit 0 after 5 s
+  output: ^Dt2 
+  pods:  1 Terminating 
+no -i: exit 0 after 5 s
+  output: x y 
+  pods:  1 Terminating 
+create -i, start -ai: still running after 60 s
+  output: 
+  pods:  1 Running 
+DATA RACE reports: 1
+orphan docker clients: 0
+## stdinonce (fix-stdin-once)
+script on stdin: exit 0 after 6 s
+  output: first done 
+  pods:  1 Terminating 
+echo | loop of 5 lines: exit 0 after 9 s
+  output: line2 line3 line4 line5 
+  pods:  1 Terminating 
+echo hi | cat: exit 0 after 4 s
+  output: hi 
+  pods:  1 Terminating 
+stdin open for 3 s: exit 0 after 6 s
+  output: a b 
+  pods: 
+echo hi | print, then cat: exit 0 after 4 s
+  output: hi 
+  pods: 
+tty (script): exit 0 after 4 s
+  output: ^Dt2 
+  pods: 
+no -i: exit 0 after 5 s
+  output: x y 
+  pods: 
+create -i, start -ai: exit 0 after 3 s
+  output: s1 s2 
+  pods:  1 Completed 
+DATA RACE reports: 0
+## attachout
+script on stdin: still running after 60 s
+  output: first done 
+  pods:  1 Running 
+echo | loop of 5 lines: exit 0 after 9 s
+  output: line1 line2 line3 line4 line5 
+  pods:  1 Terminating 
+echo hi | cat: still running after 60 s
+  output: hi 
+  pods:  1 Running 
+stdin open for 3 s: still running after 60 s
+  output: a b 
+  pods:  1 Running 
+echo hi | print, then cat: still running after 60 s
+  output: before hi 
+  pods:  1 Running 
+tty (script): exit 0 after 4 s
+  output: ^Dt2 
+  pods:  1 Terminating 
+no -i: exit 0 after 6 s
+  output: x y 
+  pods:  1 Terminating 
+create -i, start -ai: still running after 60 s
+  output: 
+  pods:  1 Running 
+DATA RACE reports: 1
+orphan docker clients: 0
+## stdin-both (fix-stdin-once+fix-attach-stdin-output)
+script on stdin: exit 0 after 7 s
+  output: first done 
+  pods:  1 Terminating 
+echo | loop of 5 lines: exit 0 after 8 s
+  output: line1 line2 line3 line4 line5 
+  pods:  1 Terminating 
+echo hi | cat: exit 0 after 5 s
+  output: hi 
+  pods:  1 Terminating 
+stdin open for 3 s: exit 0 after 6 s
+  output: a b 
+  pods: 
+echo hi | print, then cat: exit 0 after 5 s
+  output: before hi 
+  pods: 
+tty (script): exit 0 after 4 s
+  output: ^Dt2 
+  pods: 
+no -i: exit 0 after 5 s
+  output: x y 
+  pods: 
+create -i, start -ai: exit 0 after 3 s
+  output: s1 s2 
+  pods:  1 Completed 
+DATA RACE reports: 0
+
+## Without kubedock: a pod running sh with stdin: true, kubectl attach -i, stdin from a pipe
+## echo 'echo first; sleep 2; echo done' | kubectl attach -i POD
+stdinOnce: false -> kubectl ends at once (exit 0), prints nothing; the pod keeps running; kubectl logs: first done
+stdinOnce: true  -> first done, exit 0 after 2 s; the pod is Completed
+
+## Notes
+- docker start -ai of a docker create -i container, with aa4d2ca only: the client attached without stdin
+  (?stderr=1&stdout=1&stream=1) because inspect did not report OpenStdin; kubedock attached the pod's stdin anyway
+  and the client had closed its side. Fixed by 60e4522.
+- DATA RACE on master and stdinonce before 621aa94: SignalDetach against waitConditionMet reading AttachChannels.
+- tty: t1 is lost in every build; with a tty one attach carries input and output (unchanged), and output written
+  before it connects is not streamed (kubectl run -it: "If you don't see a command prompt, try pressing enter.").
+- The 'pods' column counts what is left after the run; Running = the container still waits for stdin.

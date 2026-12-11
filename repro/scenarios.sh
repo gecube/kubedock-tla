@@ -284,4 +284,41 @@ sc_compose() {
   stop_kubedock; cleanup_ns
 }
 
+# docker run -i with stdin from a pipe: the client's stdin ends, the
+# container's stdin should be closed (Docker sets StdinOnce for -i).  Each
+# run is cut off after 60 s; prints the output, exit code and time, and the
+# pods left behind.  Also a run whose stdin stays open for a while, and a
+# run without -i.
+sc_stdin() {
+  start_kubedock "${LOG:-stdin}" "$@" || return 1
+  export DOCKER_HOST=${API/http/tcp}
+  local n=0
+  run60() {   # run60 LABEL SHELL-COMMAND
+    # in its own process group, so that a cut-off run leaves no docker
+    # client behind; each run has its own output file
+    local label=$1 t0 out; t0=$(date +%s); n=$((n + 1)); out=$OUTDIR/stdin.$n.out
+    perl -e 'setpgrp(0, 0); exec @ARGV' sh -c "$2" >"$out" 2>&1 & local cp=$!
+    for _ in $(seq 60); do kill -0 "$cp" 2>/dev/null || break; sleep 1; done
+    if kill -0 "$cp" 2>/dev/null; then
+      kill -9 -- "-$cp"; echo "$label: still running after 60 s"
+    else
+      wait "$cp"; echo "$label: exit $? after $(( $(date +%s) - t0 )) s"
+    fi
+    echo "  output: $(tr '\n' ' ' <"$out")"
+    echo "  pods: $(k get pods -l kubedock=true --no-headers 2>/dev/null | awk '{print $3}' | sort | uniq -c | tr -s ' ' | tr '\n' ' ')"
+    cleanup_ns; sleep 2
+  }
+  run60 "script on stdin" "echo 'echo first; sleep 2; echo done' | docker run -i --rm alpine:3.20 sh"
+  run60 "echo | loop of 5 lines" "echo | docker run -i --rm alpine:3.20 sh -c 'for i in 1 2 3 4 5; do echo line\$i; sleep 1; done'"
+  run60 "echo hi | cat" "echo hi | docker run -i --rm alpine:3.20 cat"
+  run60 "stdin open for 3 s" "(echo 'echo a'; sleep 3; echo 'echo b') | docker run -i --rm alpine:3.20 sh"
+  run60 "echo hi | print, then cat" "echo hi | docker run -i --rm alpine:3.20 sh -c 'echo before; cat'"
+  run60 "tty (script)" "script -q /dev/null docker run -it --rm alpine:3.20 sh -c 'echo t1; sleep 1; echo t2' </dev/null | tr -d '\\r\\004'"
+  run60 "no -i" "docker run --rm alpine:3.20 sh -c 'echo x; sleep 1; echo y'"
+  run60 "create -i, start -ai" "id=\$(docker create -i alpine:3.20 sh) && echo 'echo s1; echo s2' | docker start -ai \$id; docker rm -f \$id >/dev/null"
+  unset DOCKER_HOST
+  echo "DATA RACE reports: $(grep -c 'WARNING: DATA RACE' "$OUTDIR/${LOG:-stdin}.log")"
+  stop_kubedock; cleanup_ns
+}
+
 for s in "$@"; do echo "=== $s"; "sc_${s//-/_}"; done

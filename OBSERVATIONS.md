@@ -161,6 +161,22 @@ regression of every scenario on master and on all fixes together:
   (`restart.txt`).
 - reaper selector `kubedock.containerid=<pod name>` never matches; tests
   fail with `-race` and on macOS.
+- `docker run -i` with stdin from a pipe (`stdin-once.txt`): the pod gets
+  `stdin` without `stdinOnce`, so a Kubernetes attach ends when the client's
+  stdin ends (the same with `kubectl attach` to such a pod): `echo hi |
+  docker run -i --rm alpine cat` hangs, `echo | docker run -i ... loop`
+  prints nothing. `docker start -ai` sends no stdin because inspect lacks
+  `OpenStdin`. `-race`: `waitConditionMet` reads `AttachChannels` without
+  `chMu`. Fixed on branch `fix-stdin-once` (3 commits); still lost: output
+  written before the attach connects (`line1` of the loop).
+- attach without TTY through `kubectl port-forward` (kubedock in the
+  cluster) loses the output after about 1 s: the docker CLI half-closes, and
+  the runtime's port-forward ends the forward 1 s (containerd, CRI-O) or
+  0.5 s (cri-dockerd, socat) after one direction ends, without passing the
+  EOF on (containerd, CRI-O). Not a kubedock defect. `repro/portforward`,
+  `portforward-halfclose.txt`. Reported: kubernetes/kubernetes#144892
+  (the runtimes compared; a full fix needs `cri-streaming`),
+  containerd/containerd#14753, cri-o/cri-o#10696, Mirantis/cri-dockerd#587.
 
 ## Fix for 2-4
 

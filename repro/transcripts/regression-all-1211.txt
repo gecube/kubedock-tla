@@ -1,0 +1,181 @@
+# regression, combined-all ae12f24 = combined-check 267dda1 + fix-stdin-once (3) + fix-attach-stdin-output + #364 status lock; Fri 11 Dec 2026 23:42:52 CET
+=== stop-start
+created a9c2d7cb826b (nginx:1.27-alpine null)
+start: 204 
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-a9c2d7cb826b   1/1   Running   0     1s
+stop:  204 
+start: 204 
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-a9c2d7cb826b   1/1   Running   0     1s
+after 5s:
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-a9c2d7cb826b   1/1   Running   0     7s
+after 15s:
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-a9c2d7cb826b   1/1   Running   0     17s
+after 35s:
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-a9c2d7cb826b   1/1   Running   0     37s
+exec:  201 {"Id":"7c9def901255eea93aeef9b5361f3db1bd536e73770f76db6258beccd3c57107"}
+remove: 204 
+=== stop-start
+created 1bdac88e78de (nginx:1.27-alpine null)
+start: 204 
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-1bdac88e78de   1/1   Running   0     1s
+kill:  204 
+start: 204 
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-1bdac88e78de   1/1   Running   0     1s
+after 5s:
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-1bdac88e78de   1/1   Running   0     6s
+after 15s:
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-1bdac88e78de   1/1   Running   0     17s
+after 35s:
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-stopstart-1bdac88e78de   1/1   Running   0     37s
+exec:  201 {"Id":"4b9e7da621e8756e4ed6c3c7a59d1257901c0066e80d299a1392f8d7daa6566a"}
+remove: 204 
+=== start-remove
+created 447b1c29b753
+start (async): 204 
+remove: 204 
+inspect: 404 {"message":"container 447b1c29b753fec691d325a586aca618feea95d21bd2e15e7bb8171c08fe7f90 not found"}
+after the start returned:
+inspect: 404 {"message":"container 447b1c29b753fec691d325a586aca618feea95d21bd2e15e7bb8171c08fe7f90 not found"}
+  pod: kubedock-startremove-447b1c29b753   1/1   Terminating   0     11s
+  svc: No resources found in kd namespace.
+list: 200 []
+reverse proxy port 59466: 
+=== stop-remove
+stop/remove HTTP codes per round: 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 404/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204 204/204
+rounds where the container is listed again: 0
+panics recovered by gin: 0
+DATA RACE reports: 0
+=== multi-port
+container 1 (f77d701123b6): ports [61011 61012 61007 61008 61009 61010] still listening after stop+remove: []
+container 2 (e8b545938dbc): ports [61206 61207 61208 61209 61204 61205] still listening after stop+remove: []
+container 3 (730d728d2feb): ports [61394 61395 61396 61397 61398 61393] still listening after stop+remove: []
+container 4 (b0ea02c436b2): ports [61586 61587 61588 61589 61590 61591] still listening after stop+remove: []
+container 5 (1167e955620b): ports [61793 61794 61795 61796 61797 61798] still listening after stop+remove: []
+container 6 (6531bfde3885): ports [61985 61986 61987 61988 61989 61984] still listening after stop+remove: []
+container 7 (ad727e2cabba): ports [62182 62183 62184 62185 62186 62181] still listening after stop+remove: []
+container 8 (cf096e78992c): ports [62381 62382 62383 62378 62379 62380] still listening after stop+remove: []
+containers with a proxy left listening: 0 of 8
+DATA RACE reports: 0
+=== put-archive
+round 1: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 2: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 3: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 4: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 5: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 6: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 7: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 8: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 9: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 10: put 200/200, start 204, /tmp: [a.txt b.txt]
+rounds with a file missing: 0 of 10
+DATA RACE reports: 0, fatal: 0
+=== put-archive
+round 1: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 2: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 3: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 4: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 5: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 6: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 7: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 8: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 9: put 200/200, start 204, /tmp: [a.txt b.txt]
+round 10: put 200/200, start 204, /tmp: [a.txt b.txt]
+rounds with a file missing: 0 of 10
+DATA RACE reports: 0, fatal: 0
+=== stop-start-loop
+round 1: second start 204, inspect: Running=True Status=running ExitCode=0, pods: 1
+round 2: second start 204, inspect: Running=True Status=running ExitCode=0, pods: 1
+round 3: second start 204, inspect: Running=True Status=running ExitCode=0, pods: 1
+round 4: second start 204, inspect: Running=True Status=running ExitCode=0, pods: 1
+round 5: second start 204, inspect: Running=True Status=running ExitCode=0, pods: 1
+rounds where the started container has no pod: 0 of 5
+=== start-remove-loop
+round 1: remove remove: 204, removed container after the start: gone
+round 2: remove remove: 204, removed container after the start: gone
+round 3: remove remove: 204, removed container after the start: gone
+round 4: remove remove: 204, removed container after the start: gone
+round 5: remove remove: 204, removed container after the start: gone
+rounds where the removed container is back: 0 of 5
+=== foreign-pod
+foreign pod: kubedock-foreign-c2ecc3d8ae2e   80bd961d-901d-4f27-8c15-0e57291906af   map[owner:someone-else]   app
+start: 500 {"message":"pod kubedock-foreign-c2ecc3d8ae2e already exists and was not created by kubedock for this container"} (1 s)
+inspect: Running=False Status=created ExitCode=0
+foreign pod after the start: 80bd961d-901d-4f27-8c15-0e57291906af   <none>
+exec create: 409 {"message":"container c2ecc3d8ae2e is not running"}
+remove: 204 
+foreign pod after the remove: 80bd961d-901d-4f27-8c15-0e57291906af   <none>
+services selecting the container: No resources found in kd namespace.
+=== foreign-pod
+foreign pod: kubedock-foreign-2bdcb8df4d70   5750eb80-b26a-425a-a831-31ac45b7ae86   map[owner:someone-else]   main
+start: 500 {"message":"pod kubedock-foreign-2bdcb8df4d70 already exists and was not created by kubedock for this container"} (0 s)
+inspect: Running=False Status=created ExitCode=0
+foreign pod after the start: 5750eb80-b26a-425a-a831-31ac45b7ae86   <none>
+exec create: 409 {"message":"container 2bdcb8df4d70 is not running"}
+remove: 204 
+foreign pod after the remove: 5750eb80-b26a-425a-a831-31ac45b7ae86   <none>
+services selecting the container: No resources found in kd namespace.
+=== restart-stopped
+start: 204 
+stop: 204 
+pods before the restart: No resources found in kd namespace.
+restart: 204  (1 s)
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-rs-b8441b8414ac   1/1   Running   0     1s
+restart while running: 204  (32 s)
+inspect: Running=True Status=running ExitCode=0
+  pod: kubedock-rs-b8441b8414ac   1/1   Running   0     1s
+=== compose
+up --abort-on-container-exit --exit-code-from client: exit 4 after 8 s
+  client-1 exited with code 4
+  web-1 exited with code 0
+up (one container that exits): exit 0 after 9 s
+  client-1 exited with code 4
+DATA RACE reports: 0
+=== stdin
+script on stdin: exit 0 after 7 s
+  output: first done 
+  pods:  2 Terminating 
+echo | loop of 5 lines: exit 0 after 9 s
+  output: line1 line2 line3 line4 line5 
+  pods:  1 Terminating 
+echo hi | cat: exit 0 after 5 s
+  output: hi 
+  pods: 
+stdin open for 3 s: exit 0 after 7 s
+  output: a b 
+  pods: 
+echo hi | print, then cat: exit 0 after 5 s
+  output: before hi 
+  pods: 
+tty (script): exit 0 after 5 s
+  output: ^Dt2 
+  pods: 
+no -i: exit 0 after 5 s
+  output: x y 
+  pods: 
+create -i, start -ai: exit 0 after 3 s
+  output: s1 s2 
+  pods:  1 Completed 
+DATA RACE reports: 0
+=== lock-lease
+lease holder: 4076216e9e10
+A ping: 200 OK   B ping: 000 
+freeze A's connection to the API server
+A log: lost lock on namespace kd, exiting 
+lease holder now: f9e07217b6b2 (B: kubedock.id=f9e07217b6b2)
+thaw A's connection
+A ping: 000    B ping: 200 OK
+A create: , start: 000 
+  pod: No resources found in kd namespace.
+A process alive: no
+# done Fri 11 Dec 2026 23:59:18 CET
