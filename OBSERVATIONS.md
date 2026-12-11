@@ -6,8 +6,8 @@ unless stated.
 
 Reported 2026-12-11: overview joyrex2001/kubedock#357; finding 1 in #349
 (PR #353), 2 in #350 (PR #355, on top of #354), 3 and 4 in #351
-(PR #354), 5 in #352 (PR #356); #353, #354 and #356 merged the same day.
-Finding 6 in #358.
+(PR #354), 5 in #352 (PR #356). All four PRs were merged the same day
+(master 03674b4) and the issues closed. Finding 6: #358, open.
 
 ## Reproduced on a cluster
 
@@ -32,8 +32,7 @@ later. kubedock keeps reporting the container as running.
   says `Running=true` at 35 s.
 - Model: `stop;start` and `kill;start`, `PodWhenRunning`, every forwarding
   mode; fixed by `+fresh` only.
-- Fix: branch `fix-start-terminating-pod` b361eb7 (local, ~/src/kubedock):
-  `createPod` waits until a Pod that is being deleted is gone (up to the
+- Fix: #353, merged as 715a592: `createPod` waits until a Pod that is being deleted is gone (up to the
   start timeout) and creates it again; an existing Pod that is not being
   deleted is still a duplicate request. Unit tests with the fake clientset
   (the wait test fails with the old behaviour); kind: the start waits for
@@ -104,7 +103,7 @@ Lease, A still answers and starts a Pod).
   `CutExit` (exit on a lost Lease) passes; `PauseExit` shows what exiting
   cannot cover: a holder process that does not run at all for longer than
   the Lease (no fencing in client-go leader election).
-- Fix: branch `fix-lock-lost-exit` 88f98fe: clean up this instance's
+- Fix: #356, merged as cb72927: clean up this instance's
   resources (at most 10 s) and exit; a lock released on shutdown is left to
   the exit handler. kind: A logs "lost lock ..., exiting", exits; B takes
   the Lease after that.
@@ -122,7 +121,8 @@ labels (`repro/transcripts/foreign-pod.txt`):
   exec runs in that pod; remove leaves it (delete by label).
 - The same on master cb72927, after #353 (an existing pod that is not
   being deleted is still a duplicate request). Reported in #358.
-- Fix: branch `fix-start-foreign-pod` 8f16239, on master cb72927: an existing pod is a duplicate only with the
+- Fix: branch `fix-start-foreign-pod` 6089a38 on master 03674b4, not
+  proposed yet: an existing pod is a duplicate only with the
   container's `kubedock.containerid` label, otherwise the start fails; a
   failed start deletes the pod only if it is the container's, with its UID
   as a precondition. Tests fail without each half, and on cb72927 without the fix.
@@ -131,9 +131,9 @@ labels (`repro/transcripts/foreign-pod.txt`):
 
 ## Fix for 2-4
 
-Branches (local, ~/src/kubedock): `fix-stop-channels` (20a485a channel
-mutex, 294cc9e atomic `done`) for 3-4, and `fix-container-lock` (84fbc3c,
-on top of it) for 2. Same tree as the first single branch:
+Merged: #354 (6794d94: channel mutex, atomic `done`) for 3-4 and #355
+(03674b4: per-container lock) for 2. The same change as the first single
+branch:
 
 - 2b11da8: a lock in `types.Container` held by start, restart, stop, kill,
   remove (docker and libpod), attach while it starts the container,
@@ -156,8 +156,8 @@ on top of it) for 2. Same tree as the first single branch:
   (testcontainers-dotnet copies resource mappings concurrently, #140):
   `-race` reports the append to `tainr.PreArchives`; no file was lost in 20
   rounds. Without `--pre-archive` both requests run `StartContainer`;
-  `-race` reports its writes. Both are under the lock in
-  `fix-container-lock`.
+  `-race` reports its writes. Both are under the lock
+  since #355.
 - Reads stay unlocked: inspect, list and wait read the container fields,
   and `UpdateContainerStatus` writes some of them, without the lock. Not
   changed (a larger change; nothing observed).
@@ -191,5 +191,5 @@ on top of it) for 2. Same tree as the first single branch:
 
 - Panics of finding 4 on a cluster (only the unit test so far).
 - A lost pre-archive file (only the race report so far).
-- Whether the maintainer prefers a per-container lock or another way
-  (for example cancelling a running start when the container is removed).
+- #358: the PR. Exec, logs and archive requests still address the pod by
+  name.

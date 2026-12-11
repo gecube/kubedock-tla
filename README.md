@@ -12,7 +12,8 @@ maps its steps to lines in the code.
 What was found, what was reproduced and how, and what is still open:
 [OBSERVATIONS.md](OBSERVATIONS.md). Reported in
 [joyrex2001/kubedock#357](https://github.com/joyrex2001/kubedock/issues/357)
-(issues #349-#352 and #358, PRs #353-#356).
+(issues #349-#352 and #358). The fixes for #349-#352 are merged
+(PRs #353-#356, master 03674b4).
 
 ## Models
 
