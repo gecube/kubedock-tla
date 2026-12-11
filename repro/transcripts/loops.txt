@@ -1,0 +1,16 @@
+# kubedock 04043bf (-race) and the fix branches, kind v1.37.0, 2026-12-11
+$ N=10 repro/scenarios.sh stop-start-loop                       # 04043bf
+round 1..10: second start 204, inspect: Running=True Status=running ExitCode=0, pods: 0
+rounds where the started container has no pod: 10 of 10
+$ OP=kill N=10 repro/scenarios.sh stop-start-loop               # 04043bf
+rounds where the started container has no pod: 10 of 10
+$ N=5 repro/scenarios.sh start-remove-loop                      # 04043bf, --reverse-proxy
+round 1..5: remove: 204, removed container after the start: back
+rounds where the removed container is back: 5 of 5
+
+$ BIN=repro/out/kubedock-fresh N=10 repro/scenarios.sh stop-start-loop          # fix-start-terminating-pod
+rounds where the started container has no pod: 0 of 10
+$ BIN=repro/out/kubedock-fresh OP=kill N=10 repro/scenarios.sh stop-start-loop
+rounds where the started container has no pod: 0 of 10
+$ BIN=repro/out/kubedock-lock N=5 repro/scenarios.sh start-remove-loop          # fix-container-lock
+rounds where the removed container is back: 0 of 5

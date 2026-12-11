@@ -178,4 +178,38 @@ sc_lock_lease() {
   cleanup_ns; k delete lease kubedock-lock --ignore-not-found >/dev/null
 }
 
+# N rounds of: start, stop (OP=kill: kill), start again, then 8 s later
+# check whether the container still has a pod while kubedock reports it.
+sc_stop_start_loop() {
+  n=${N:-10}; op=${OP:-stop}; log=${LOG:-stop-start-loop}
+  start_kubedock "$log" "$@" || return 1
+  bad=0
+  for i in $(seq "$n"); do
+    id=$(create ssl$i nginx:1.27-alpine null 80)
+    d POST /containers/$id/start >/dev/null
+    d POST /containers/$id/$op >/dev/null
+    s2=$(d POST /containers/$id/start | cut -c1-3)
+    sleep 8
+    st=$(state "$id"); np=$(k get pods -l "kubedock.containerid=${id:0:12}" --no-headers 2>/dev/null | wc -l | tr -d ' ')
+    echo "round $i: second start $s2, $st, pods: $np"
+    [ "$np" = 0 ] && bad=$((bad+1))
+    d DELETE "/containers/$id?force=1" >/dev/null
+  done
+  echo "rounds where the started container has no pod: $bad of $n"
+  stop_kubedock; cleanup_ns
+}
+
+# N rounds of start-remove; counts the rounds where the removed container
+# is listed again.
+sc_start_remove_loop() {
+  n=${N:-5}; back=0
+  for i in $(seq "$n"); do
+    out=$(LOG=start-remove-loop-$i sc_start_remove "$@")
+    printf '%s\n' "$out" | grep -q "after the start returned:" || { echo "round $i: incomplete"; continue; }
+    if printf '%s\n' "$out" | sed -n '/after the start returned:/,$p' | grep -q "Running=True"; then back=$((back+1)); r=back; else r=gone; fi
+    echo "round $i: remove $(printf '%s\n' "$out" | grep -o 'remove: [0-9]*'), removed container after the start: $r"
+  done
+  echo "rounds where the removed container is back: $back of $n"
+}
+
 for s in "$@"; do echo "=== $s"; "sc_${s//-/_}"; done
