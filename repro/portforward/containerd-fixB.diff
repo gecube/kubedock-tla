@@ -1,0 +1,74 @@
+--- a/internal/cri/server/sandbox_portforward_linux.go	2026-12-11 22:33:01
++++ b/internal/cri/server/sandbox_portforward_linux.go	2026-12-11 22:33:01
+@@ -21,7 +21,6 @@
+ 	"fmt"
+ 	"io"
+ 	"net"
+-	"time"
+ 
+ 	"github.com/containerd/log"
+ 	"github.com/containernetworking/plugins/pkg/ns"
+@@ -85,6 +84,9 @@
+ 		go func() {
+ 			log.G(ctx).Debugf("PortForward copying data from namespace %q port %d to the client stream", id, port)
+ 			_, err := io.Copy(stream, conn)
++			// The port has finished sending: pass the EOF on to the client.
++			// Close on the stream closes only its sending half.
++			stream.Close()
+ 			errCh <- err
+ 		}()
+ 
+@@ -92,37 +94,28 @@
+ 		go func() {
+ 			log.G(ctx).Debugf("PortForward copying data from client stream to namespace %q port %d", id, port)
+ 			_, err := io.Copy(conn, stream)
++			// The client has finished sending: pass the EOF on to the port,
++			// and keep forwarding what the port sends back.
++			if cw, ok := conn.(interface{ CloseWrite() error }); ok {
++				cw.CloseWrite()
++			}
+ 			errCh <- err
+ 		}()
+ 
+-		// Wait until the first error is returned by one of the connections
+-		// we use errFwd to store the result of the port forwarding operation
+-		// if the context is cancelled close everything and return
++		// Forward until both directions are done, or the context is cancelled.
+ 		var errFwd error
+-		select {
+-		case errFwd = <-errCh:
+-			log.G(ctx).Debugf("PortForward stop forwarding in one direction in network namespace %q port %d: %v", id, port, errFwd)
+-		case <-ctx.Done():
+-			log.G(ctx).Debugf("PortForward cancelled in network namespace %q port %d: %v", id, port, ctx.Err())
+-			return ctx.Err()
+-		}
+-		// give a chance to terminate gracefully or timeout
+-		// after 1s
+-		// https://linux.die.net/man/1/socat
+-		const timeout = time.Second
+-		select {
+-		case e := <-errCh:
+-			if errFwd == nil {
+-				errFwd = e
++		for range 2 {
++			select {
++			case err := <-errCh:
++				if errFwd == nil {
++					errFwd = err
++				}
++			case <-ctx.Done():
++				log.G(ctx).Debugf("PortForward cancelled in network namespace %q port %d: %v", id, port, ctx.Err())
++				return ctx.Err()
+ 			}
+-			log.G(ctx).Debugf("PortForward stopped forwarding in both directions in network namespace %q port %d: %v", id, port, e)
+-		case <-time.After(timeout):
+-			log.G(ctx).Debugf("PortForward timed out waiting to close the connection in network namespace %q port %d", id, port)
+-		case <-ctx.Done():
+-			log.G(ctx).Debugf("PortForward cancelled in network namespace %q port %d: %v", id, port, ctx.Err())
+-			errFwd = ctx.Err()
+ 		}
+-
++		log.G(ctx).Debugf("PortForward stopped forwarding in both directions in network namespace %q port %d: %v", id, port, errFwd)
+ 		return errFwd
+ 	})
+ 

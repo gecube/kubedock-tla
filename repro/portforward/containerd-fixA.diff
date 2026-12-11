@@ -1,0 +1,22 @@
+--- a/internal/cri/server/sandbox_portforward_linux.go	2026-12-11 22:33:01
++++ b/internal/cri/server/sandbox_portforward_linux.go	2026-12-11 22:33:01
+@@ -85,6 +85,8 @@
+ 		go func() {
+ 			log.G(ctx).Debugf("PortForward copying data from namespace %q port %d to the client stream", id, port)
+ 			_, err := io.Copy(stream, conn)
++			// The port has finished sending: pass the EOF on to the client.
++			stream.Close()
+ 			errCh <- err
+ 		}()
+ 
+@@ -92,6 +94,10 @@
+ 		go func() {
+ 			log.G(ctx).Debugf("PortForward copying data from client stream to namespace %q port %d", id, port)
+ 			_, err := io.Copy(conn, stream)
++			// The client has finished sending: pass the EOF on to the port.
++			if cw, ok := conn.(interface{ CloseWrite() error }); ok {
++				cw.CloseWrite()
++			}
+ 			errCh <- err
+ 		}()
+ 

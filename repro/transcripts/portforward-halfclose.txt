@@ -1,0 +1,393 @@
+# Half-close through kubectl port-forward (repro/portforward). kind v0.33.0, node v1.37.0,
+# containerd v2.3.4 (db8809540e1a), kubectl v1.33.9. 2026-12-11.
+# stock: the node's binary; orig: built from v2.3.4 unchanged; fixA/fixB: containerd-fix*.diff;
+# fixC: fixB + cri-streaming-fixC.diff (vendored k8s.io/cri-streaming v0.36.3).
+
+# stock: containerd v2.3.4, kubectl v1.33.9, 2026-12-11 22:31:23
+## pod to pod (hcclient -> 10.244.0.9)
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: 3.00s b'got delay3\n'; EOF after 3.00s
+stream5: 0.00s b'line1\n'; 1.00s b'line2\n'; 2.01s b'line3\n'; 3.02s b'line4\n'; 4.02s b'line5\n'; EOF after 5.02s
+server-first: 0.00s b'bye\n'; EOF after 0.00s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=false
+instant: no data; EOF after 1.00s
+delay3: no data; EOF after 1.00s
+stream5: no data; EOF after 1.00s
+server-first: 0.00s b'bye\n'; EOF after 1.00s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=true
+instant: no data; EOF after 1.00s
+delay3: no data; EOF after 1.01s
+stream5: no data; EOF after 1.00s
+server-first: 0.00s b'bye\n'; EOF after 1.00s
+## server log
+('127.0.0.1', 54726) reply sent, 1.00s
+('127.0.0.1', 54792) EOF after 1.00s, read b'delay3'
+('127.0.0.1', 54866) EOF after 1.00s, read b'stream5'
+('127.0.0.1', 44706) server-first: sent and closed
+('127.0.0.1', 54866) reply failed after 2.00s: [Errno 32] Broken pipe
+('127.0.0.1', 54792) reply sent, 4.00s
+('127.0.0.1', 54990) EOF after 1.00s, read b''
+('127.0.0.1', 54990) reply sent, 1.00s
+('127.0.0.1', 55004) EOF after 1.00s, read b'instant'
+('127.0.0.1', 55004) reply sent, 1.00s
+('127.0.0.1', 55074) EOF after 1.00s, read b'delay3'
+('127.0.0.1', 55122) EOF after 1.00s, read b'stream5'
+('127.0.0.1', 44718) server-first: sent and closed
+('127.0.0.1', 55122) reply failed after 2.00s: [Errno 32] Broken pipe
+
+# self-built stock: containerd v2.3.4-orig, kubectl v1.33.9, 2026-12-11 22:33:45
+## pod to pod (hcclient -> 10.244.0.9)
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: 3.00s b'got delay3\n'; EOF after 3.00s
+stream5: 0.00s b'line1\n'; 1.00s b'line2\n'; 2.00s b'line3\n'; 3.01s b'line4\n'; 4.01s b'line5\n'; EOF after 5.01s
+server-first: 0.00s b'bye\n'; EOF after 0.00s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=false
+instant: no data; EOF after 1.00s
+delay3: no data; EOF after 1.00s
+stream5: no data; EOF after 1.00s
+server-first: 0.00s b'bye\n'; EOF after 1.00s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=true
+instant: no data; EOF after 1.00s
+delay3: no data; EOF after 1.01s
+stream5: no data; EOF after 1.00s
+server-first: 0.00s b'bye\n'; EOF after 1.00s
+## server log
+('127.0.0.1', 35600) reply sent, 1.00s
+('127.0.0.1', 35670) EOF after 1.00s, read b'delay3'
+('127.0.0.1', 35726) EOF after 1.00s, read b'stream5'
+('127.0.0.1', 53346) server-first: sent and closed
+('127.0.0.1', 35726) reply failed after 2.00s: [Errno 32] Broken pipe
+('127.0.0.1', 35670) reply sent, 4.00s
+('127.0.0.1', 35930) EOF after 1.00s, read b''
+('127.0.0.1', 35930) reply sent, 1.00s
+('127.0.0.1', 35934) EOF after 1.00s, read b'instant'
+('127.0.0.1', 35934) reply sent, 1.00s
+('127.0.0.1', 36000) EOF after 1.00s, read b'delay3'
+('127.0.0.1', 36054) EOF after 1.00s, read b'stream5'
+('127.0.0.1', 53348) server-first: sent and closed
+('127.0.0.1', 36054) reply failed after 2.00s: [Errno 32] Broken pipe
+
+# fixA: containerd v2.3.4-fixA, kubectl v1.33.9, 2026-12-11 22:34:10
+## pod to pod (hcclient -> 10.244.0.9)
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: 3.00s b'got delay3\n'; EOF after 3.00s
+stream5: 0.00s b'line1\n'; 1.00s b'line2\n'; 2.00s b'line3\n'; 3.01s b'line4\n'; 4.01s b'line5\n'; EOF after 5.01s
+server-first: 0.00s b'bye\n'; EOF after 0.00s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=false
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: no data; EOF after 1.00s
+stream5: 0.00s b'line1\n'; EOF after 1.00s
+server-first: 0.00s b'bye\n'; EOF after 0.00s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=true
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: no data; EOF after 1.00s
+stream5: 0.00s b'line1\n'; 1.01s b'line2\n'; EOF after 1.01s
+server-first: 0.00s b'bye\n'; EOF after 0.00s
+## server log
+('127.0.0.1', 35388) EOF after 0.00s, read b'instant'
+('127.0.0.1', 35388) reply sent, 0.00s
+('127.0.0.1', 35398) EOF after 0.00s, read b'delay3'
+('127.0.0.1', 35446) EOF after 0.00s, read b'stream5'
+('127.0.0.1', 55394) server-first: sent and closed
+('127.0.0.1', 35538) EOF after 0.00s, read b''
+('127.0.0.1', 35538) reply sent, 0.00s
+('127.0.0.1', 35544) EOF after 0.00s, read b'instant'
+('127.0.0.1', 35544) reply sent, 0.00s
+('127.0.0.1', 35560) EOF after 0.00s, read b'delay3'
+('127.0.0.1', 35398) reply sent, 3.00s
+('127.0.0.1', 35446) reply failed after 2.00s: [Errno 32] Broken pipe
+('127.0.0.1', 35620) EOF after 0.00s, read b'stream5'
+('127.0.0.1', 33434) server-first: sent and closed
+
+# fixB: containerd v2.3.4-fixB, kubectl v1.33.9, 2026-12-11 22:34:26
+## pod to pod (hcclient -> 10.244.0.9)
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: 3.00s b'got delay3\n'; EOF after 3.00s
+stream5: 0.00s b'line1\n'; 1.00s b'line2\n'; 2.00s b'line3\n'; 3.01s b'line4\n'; 4.01s b'line5\n'; EOF after 5.01s
+server-first: 0.00s b'bye\n'; EOF after 0.00s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=false
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: 3.00s b'got delay3\n'; EOF after 3.00s
+stream5: 0.00s b'line1\n'; 1.00s b'line2\n'; 2.01s b'line3\n'; 3.01s b'line4\n'; 4.01s b'line5\n'; EOF after 5.01s
+server-first: 0.00s b'bye\n'; EOF after 0.00s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=true
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: 3.00s b'got delay3\n'; EOF after 3.00s
+stream5: 0.00s b'line1\n'; 1.00s b'line2\n'; 2.00s b'line3\n'; 3.01s b'line4\n'; 4.01s b'line5\n'; EOF after 5.01s
+server-first: 0.00s b'bye\n'; EOF after 0.00s
+## server log
+('127.0.0.1', 40976) EOF after 0.00s, read b'delay3'
+('127.0.0.1', 40976) reply sent, 3.00s
+('127.0.0.1', 41138) EOF after 0.00s, read b'stream5'
+('127.0.0.1', 41138) reply sent, 5.01s
+('127.0.0.1', 47004) server-first: sent and closed
+('127.0.0.1', 56252) EOF after 0.00s, read b''
+('127.0.0.1', 56252) reply sent, 0.00s
+('127.0.0.1', 56266) EOF after 0.00s, read b'instant'
+('127.0.0.1', 56266) reply sent, 0.00s
+('127.0.0.1', 56282) EOF after 0.00s, read b'delay3'
+('127.0.0.1', 56282) reply sent, 3.00s
+('127.0.0.1', 56468) EOF after 0.00s, read b'stream5'
+('127.0.0.1', 56468) reply sent, 5.01s
+('127.0.0.1', 47006) server-first: sent and closed
+
+
+# fixC: containerd v2.3.4-fixC, kubectl v1.33.9, 2026-12-11 22:54:54
+## pod to pod (hcclient -> 10.244.0.5)
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: 3.00s b'got delay3\n'; EOF after 3.00s
+stream5: 0.00s b'line1\n'; 1.00s b'line2\n'; 2.01s b'line3\n'; 3.01s b'line4\n'; 4.01s b'line5\n'; EOF after 5.01s
+server-first: 0.00s b'bye\n'; EOF after 0.00s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=false
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: 3.00s b'got delay3\n'; EOF after 3.00s
+stream5: 0.00s b'line1\n'; 1.00s b'line2\n'; 2.00s b'line3\n'; 3.00s b'line4\n'; 4.01s b'line5\n'; EOF after 5.01s
+server-first: 0.00s b'bye\n'; EOF after 0.00s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=true
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: 3.00s b'got delay3\n'; EOF after 3.00s
+stream5: 0.00s b'line1\n'; 1.00s b'line2\n'; 2.00s b'line3\n'; 3.00s b'line4\n'; 4.00s b'line5\n'; EOF after 5.01s
+server-first: 0.00s b'bye\n'; EOF after 0.00s
+## server log
+('127.0.0.1', 39002) EOF after 0.00s, read b'delay3'
+('127.0.0.1', 39002) reply sent, 3.00s
+('127.0.0.1', 49984) EOF after 0.00s, read b'stream5'
+('127.0.0.1', 49984) reply sent, 5.00s
+('127.0.0.1', 56334) server-first: sent and closed
+('127.0.0.1', 50238) EOF after 0.00s, read b''
+('127.0.0.1', 50238) reply sent, 0.00s
+('127.0.0.1', 50240) EOF after 0.00s, read b'instant'
+('127.0.0.1', 50240) reply sent, 0.00s
+('127.0.0.1', 50242) EOF after 0.00s, read b'delay3'
+('127.0.0.1', 50242) reply sent, 3.00s
+('127.0.0.1', 38304) EOF after 0.00s, read b'stream5'
+('127.0.0.1', 38304) reply sent, 5.00s
+('127.0.0.1', 58372) server-first: sent and closed
+
+# Forwards a client left, to servers that ignore the EOF (leak.sh)
+
+# stock: containerd v2.3.4, 2026-12-11 22:39:43
+forwarder sockets in the pod netns: before: , containerd goroutines: 215
+## websockets=false 
+hold:  read 0 lines, closed
+flood: read 3 lines, closed
+5 s after both clients closed: forwarder sockets in the pod netns: 8082 FIN-WAIT-2 orphaned x2, containerd goroutines 231
+5 s after kubectl port-forward exited: forwarder sockets in the pod netns: 8082 FIN-WAIT-2 orphaned x2, containerd goroutines 218
+## websockets=true 
+hold:  read 0 lines, closed
+flood: read 3 lines, closed
+5 s after both clients closed: forwarder sockets in the pod netns: 8082 FIN-WAIT-2 orphaned x4, containerd goroutines 231
+5 s after kubectl port-forward exited: forwarder sockets in the pod netns: 8082 FIN-WAIT-2 orphaned x4, containerd goroutines 218
+## hcleak log (last lines)
+hold ('127.0.0.1', 38496): accepted
+hold ('127.0.0.1', 38512): accepted
+flood ('127.0.0.1', 41966): accepted
+flood ('127.0.0.1', 41966): write failed after 14 lines, 1.3s: [Errno 32] Broken pipe
+hold ('127.0.0.1', 49958): accepted
+hold ('127.0.0.1', 49962): accepted
+flood ('127.0.0.1', 42996): accepted
+flood ('127.0.0.1', 42996): write failed after 14 lines, 1.3s: [Errno 32] Broken pipe
+
+# fixB: containerd v2.3.4-fixB, 2026-12-11 22:40:10
+forwarder sockets in the pod netns: before: , containerd goroutines: 215
+## websockets=false 
+hold:  read 0 lines, closed
+flood: read 3 lines, closed
+5 s after both clients closed: forwarder sockets in the pod netns: 8082 FIN-WAIT-2 held by containerd x2, 8083 FIN-WAIT-2 held by containerd x1, containerd goroutines 240
+5 s after kubectl port-forward exited: forwarder sockets in the pod netns: 8082 FIN-WAIT-2 held by containerd x2, containerd goroutines 224
+## websockets=true 
+hold:  read 0 lines, closed
+flood: read 3 lines, closed
+5 s after both clients closed: forwarder sockets in the pod netns: 8082 FIN-WAIT-2 held by containerd x4, 8083 FIN-WAIT-2 held by containerd x1, containerd goroutines 246
+5 s after kubectl port-forward exited: forwarder sockets in the pod netns: 8082 FIN-WAIT-2 held by containerd x4, containerd goroutines 230
+## hcleak log (last lines)
+flood ('127.0.0.1', 44188): accepted
+flood ('127.0.0.1', 44188): 50 lines sent, 5.1s
+flood ('127.0.0.1', 44188): write failed after 56 lines, 5.6s: [Errno 32] Broken pipe
+hold ('127.0.0.1', 37734): accepted
+hold ('127.0.0.1', 37126): accepted
+flood ('127.0.0.1', 52156): accepted
+flood ('127.0.0.1', 52156): 50 lines sent, 5.1s
+flood ('127.0.0.1', 52156): write failed after 56 lines, 5.6s: [Errno 32] Broken pipe
+
+# fixC: containerd v2.3.4-fixC, 2026-12-11 22:40:38
+forwarder sockets in the pod netns: before: , containerd goroutines: 215
+## websockets=false 
+hold:  read 0 lines, closed
+flood: read 3 lines, closed
+5 s after both clients closed: forwarder sockets in the pod netns: 8082 FIN-WAIT-2 held by containerd x2, 8083 FIN-WAIT-2 held by containerd x1, containerd goroutines 243
+5 s after kubectl port-forward exited: forwarder sockets in the pod netns: 8082 FIN-WAIT-2 orphaned x2, containerd goroutines 218
+## websockets=true 
+hold:  read 0 lines, closed
+flood: read 3 lines, closed
+5 s after both clients closed: forwarder sockets in the pod netns: 8082 FIN-WAIT-2 held by containerd x2, 8082 FIN-WAIT-2 orphaned x2, 8083 FIN-WAIT-2 held by containerd x1, containerd goroutines 243
+5 s after kubectl port-forward exited: forwarder sockets in the pod netns: 8082 FIN-WAIT-2 orphaned x4, containerd goroutines 218
+## hcleak log (last lines)
+flood ('127.0.0.1', 60988): accepted
+flood ('127.0.0.1', 60988): 50 lines sent, 5.1s
+flood ('127.0.0.1', 60988): write failed after 56 lines, 5.6s: [Errno 32] Broken pipe
+hold ('127.0.0.1', 43696): accepted
+hold ('127.0.0.1', 43710): accepted
+flood ('127.0.0.1', 51672): accepted
+flood ('127.0.0.1', 51672): 50 lines sent, 5.1s
+flood ('127.0.0.1', 51672): write failed after 56 lines, 5.6s: [Errno 32] Broken pipe
+
+# fixA: containerd v2.3.4-fixA, 2026-12-11 22:39:07
+forwarder sockets in the pod netns: before: , containerd goroutines: 218
+## websockets=false 
+hold:  read 0 lines, closed
+flood: read 3 lines, closed
+5 s after both clients closed: forwarder sockets in the pod netns: 2 8082/FIN-WAIT-2, containerd goroutines 231
+5 s after kubectl port-forward exited: forwarder sockets in the pod netns: 2 8082/FIN-WAIT-2, containerd goroutines 218
+## websockets=true 
+hold:  read 0 lines, closed
+flood: read 3 lines, closed
+5 s after both clients closed: forwarder sockets in the pod netns: 4 8082/FIN-WAIT-2, containerd goroutines 231
+5 s after kubectl port-forward exited: forwarder sockets in the pod netns: 4 8082/FIN-WAIT-2, containerd goroutines 218
+## hcleak log (last lines)
+hold ('127.0.0.1', 51046): accepted
+hold ('127.0.0.1', 51062): accepted
+flood ('127.0.0.1', 32950): accepted
+flood ('127.0.0.1', 32950): write failed after 14 lines, 1.3s: [Errno 32] Broken pipe
+hold ('127.0.0.1', 52668): accepted
+hold ('127.0.0.1', 52672): accepted
+flood ('127.0.0.1', 57592): accepted
+flood ('127.0.0.1', 57592): write failed after 14 lines, 1.3s: [Errno 32] Broken pipe
+
+# critest v1.37.0 'runtime should support portforward' in the kind node, stock containerd
+  Dec 11 21:44:57.575: INFO: Testing context container image list: {DefaultTestContainerImage:registry.k8s.io/e2e-test-images/busybox:1.29-2 WebServerTestImage:}
+  Dec 11 21:44:57.575: INFO: Testing context benchmarking params: {ContainersNumber:0 ContainersNumberParallel:0 ContainerBenchmarkTimeoutSeconds:0 PodsNumber:0 PodsNumberParallel:0 PodBenchmarkTimeoutSeconds:0 ImagesNumber:0 ImagesNumberParallel:0 ImageBenchmarkTimeoutSeconds:0 ImagePullingBenchmarkImage: ImageListingBenchmarkImages:[] PodContainerStartBenchmarkTimeoutSeconds:0}
+  STEP: create a PodSandbox with container port mapping @ 12/11/26 21:44:57.58
+  STEP: create a web server container @ 12/11/26 21:44:57.67
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/nginx:1.14-2 @ 12/11/26 21:44:57.67
+  STEP: Create container. @ 12/11/26 21:44:57.67
+  Dec 11 21:44:57.690: INFO: Created container "112d1a97e36cf4a9717aaddbc4ba7f83bed7cc20083abedb1cdc25b8508b624d"
+  STEP: start the web server container @ 12/11/26 21:44:57.69
+  STEP: Start container for containerID: 112d1a97e36cf4a9717aaddbc4ba7f83bed7cc20083abedb1cdc25b8508b624d @ 12/11/26 21:44:57.69
+  Dec 11 21:44:57.718: INFO: Started container "112d1a97e36cf4a9717aaddbc4ba7f83bed7cc20083abedb1cdc25b8508b624d"
+  STEP: ensure the web server container is serving @ 12/11/26 21:44:57.718
+  STEP: get the IP:port needed to be checked @ 12/11/26 21:44:57.718
+  STEP: Get PodSandbox status for podID: f19cdfd14c6fe1bae4e5bc6ceb2b2d18c70b0fb6e1c57a67d19f5f14d0e38511 @ 12/11/26 21:44:57.718
+  Dec 11 21:44:57.718: INFO: the IP:port is http://10.244.0.23:80
+  STEP: check the content of http://10.244.0.23:80 @ 12/11/26 21:44:57.718
+  Dec 11 21:44:58.724: INFO: check port mapping succeed
+  STEP: port forward PodSandbox: f19cdfd14c6fe1bae4e5bc6ceb2b2d18c70b0fb6e1c57a67d19f5f14d0e38511 @ 12/11/26 21:44:58.725
+  Dec 11 21:44:58.725: INFO: Get port forward URL: http://127.0.0.1:35553/portforward/3Z7zv0Ma
+  STEP: check the output of portforward @ 12/11/26 21:44:58.725
+  Dec 11 21:44:58.726: INFO: Parse URL "http://127.0.0.1:35553/portforward/3Z7zv0Ma" succeed
+  STEP: check if we can get nginx main page via localhost:12001 @ 12/11/26 21:44:58.726
+  STEP: get the IP:port needed to be checked @ 12/11/26 21:44:58.726
+  Dec 11 21:44:58.726: INFO: the IP:port is http://127.0.0.1:12001
+  STEP: check the content of http://127.0.0.1:12001 @ 12/11/26 21:44:58.726
+  STEP: start port forward @ 12/11/26 21:44:58.726
+  Dec 11 21:44:59.730: INFO: Unexpected error occurred: lost connection to pod
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/streaming.go:388 @ 12/11/26 21:45:58.729
+  STEP: stop PodSandbox @ 12/11/26 21:45:58.729
+  STEP: delete PodSandbox @ 12/11/26 21:45:58.745
+• [FAILED] [61.196 seconds]
+  [FAILED] failed to start port forward for "http://127.0.0.1:35553/portforward/3Z7zv0Ma", stdout: Forwarding from 127.0.0.1:12001 -> 80
+  Unexpected error:
+      <*errors.errorString | 0x1ac7bf0>: 
+  STEP: create a PodSandbox with container port mapping in host network @ 12/11/26 21:45:58.776
+  STEP: create a web server container @ 12/11/26 21:45:58.859
+  Dec 11 21:45:58.859: INFO: Use latest as default image tag.
+  STEP: Get image status for image: gcr.io/k8s-staging-cri-tools/hostnet-nginx-arm64:latest @ 12/11/26 21:45:58.859
+  STEP: Create container. @ 12/11/26 21:45:58.859
+  Dec 11 21:45:58.884: INFO: Created container "195e1f37f37ac9855422bda337d8c214fa0314e0d0bda865ea1e431b3a611a00"
+  STEP: start the web server container @ 12/11/26 21:45:58.884
+
+# Kubernetes v1.37.0 e2e '[sig-cli] Kubectl Port forwarding' (e2e-pf.sh), 10 specs each
+
+# e2e v1.37.0 [sig-cli] Kubectl Port forwarding, stock: containerd v2.3.4, kubectl v1.33.9, 2026-12-11 22:59:10
+Ran 10 of 3206 Specs in 95.550 seconds
+SUCCESS! -- 10 Passed | 0 Failed | 0 Pending | 3196 Skipped
+
+# e2e v1.37.0 [sig-cli] Kubectl Port forwarding, fixA: containerd v2.3.4-fixA, kubectl v1.33.9, 2026-12-11 23:00:50
+Ran 10 of 3206 Specs in 83.428 seconds
+SUCCESS! -- 10 Passed | 0 Failed | 0 Pending | 3196 Skipped
+
+# e2e v1.37.0 [sig-cli] Kubectl Port forwarding, fixB: containerd v2.3.4-fixB, kubectl v1.33.9, 2026-12-11 23:02:18
+Ran 10 of 3206 Specs in 83.423 seconds
+SUCCESS! -- 10 Passed | 0 Failed | 0 Pending | 3196 Skipped
+
+# e2e v1.37.0 [sig-cli] Kubectl Port forwarding, fixC: containerd v2.3.4-fixC, kubectl v1.33.9, 2026-12-11 22:57:21
+Ran 10 of 3206 Specs in 90.121 seconds
+SUCCESS! -- 10 Passed | 0 Failed | 0 Pending | 3196 Skipped
+
+specs:
+[sig-cli] Kubectl Port forwarding With a server listening on localhost that expects NO client request should support a client that connects, sends DATA, and disconnects [sig-cli]
+[sig-cli] Kubectl Port forwarding With a server listening on localhost that expects a client request should support a client that connects, sends DATA, and disconnects [sig-cli]
+[sig-cli] Kubectl Port forwarding With a server listening on 0.0.0.0 that expects NO client request should support a client that connects, sends DATA, and disconnects [sig-cli]
+[sig-cli] Kubectl Port forwarding With a server listening on 0.0.0.0 should support forwarding over websockets [sig-cli]
+[sig-cli] Kubectl Port forwarding Shutdown client connection while the remote stream is writing data to the port-forward connection port-forward should keep working after detect broken connection [sig-cli]
+[sig-cli] Kubectl Port forwarding With a server listening on localhost that expects a client request should support a client that connects, sends NO DATA, and disconnects [sig-cli]
+[sig-cli] Kubectl Port forwarding With a server listening on 0.0.0.0 that expects a client request should support a client that connects, sends NO DATA, and disconnects [sig-cli]
+[sig-cli] Kubectl Port forwarding With a server listening on 0.0.0.0 that expects a client request should support a client that connects, sends DATA, and disconnects [sig-cli]
+[sig-cli] Kubectl Port forwarding with a pod being removed should stop port-forwarding [sig-cli]
+[sig-cli] Kubectl Port forwarding With a server listening on localhost should support forwarding over websockets [sig-cli]
+
+# CRI-O and cri-dockerd (minikube v1.39.0, docker driver, measure-any.sh)
+
+# CRI-O (minikube v1.39.0): cri-o://1.35.7 v1.37.0, kubectl v1.33.9, 2026-12-11 23:07:01
+## pod to pod (hcclient -> 10.244.0.3)
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: 3.00s b'got delay3\n'; EOF after 3.00s
+stream5: 0.00s b'line1\n'; 1.00s b'line2\n'; 2.00s b'line3\n'; 3.00s b'line4\n'; 4.00s b'line5\n'; EOF after 5.01s
+server-first: 0.00s b'bye\n'; EOF after 0.00s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=false
+instant: no data; EOF after 1.00s
+delay3: no data; EOF after 1.00s
+stream5: no data; EOF after 1.01s
+server-first: 0.00s b'bye\n'; EOF after 1.00s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=true
+instant: no data; EOF after 1.01s
+delay3: no data; EOF after 1.00s
+stream5: no data; EOF after 1.01s
+server-first: 0.00s b'bye\n'; EOF after 1.01s
+## server log
+('127.0.0.1', 50898) reply sent, 1.00s
+('127.0.0.1', 50950) EOF after 1.00s, read b'delay3'
+('127.0.0.1', 50992) EOF after 1.00s, read b'stream5'
+('127.0.0.1', 48256) server-first: sent and closed
+('127.0.0.1', 50992) reply failed after 2.00s: [Errno 32] Broken pipe
+('127.0.0.1', 50950) reply sent, 4.00s
+('127.0.0.1', 51092) EOF after 1.00s, read b''
+('127.0.0.1', 51092) reply sent, 1.00s
+('127.0.0.1', 51122) EOF after 1.01s, read b'instant'
+('127.0.0.1', 51122) reply sent, 1.01s
+('127.0.0.1', 38602) EOF after 1.00s, read b'delay3'
+('127.0.0.1', 38642) EOF after 1.00s, read b'stream5'
+('127.0.0.1', 34778) server-first: sent and closed
+('127.0.0.1', 38642) reply failed after 2.00s: [Errno 32] Broken pipe
+
+# cri-dockerd (minikube v1.39.0): docker://29.7.2 v1.37.0, kubectl v1.33.9, 2026-12-11 23:08:21
+## pod to pod (hcclient -> 10.244.0.4)
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: 3.00s b'got delay3\n'; EOF after 3.00s
+stream5: 0.00s b'line1\n'; 1.00s b'line2\n'; 2.00s b'line3\n'; 3.01s b'line4\n'; 4.01s b'line5\n'; EOF after 5.01s
+server-first: 0.00s b'bye\n'; EOF after 0.00s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=false
+instant: 0.01s b'got instant\n'; EOF after 0.01s
+delay3: no data; EOF after 0.50s
+stream5: 0.00s b'line1\n'; EOF after 0.51s
+server-first: 0.00s b'bye\n'; EOF after 0.51s
+## kubectl port-forward, KUBECTL_PORT_FORWARD_WEBSOCKETS=true
+instant: 0.00s b'got instant\n'; EOF after 0.00s
+delay3: no data; EOF after 0.51s
+stream5: 0.00s b'line1\n'; EOF after 0.51s
+server-first: 0.00s b'bye\n'; EOF after 0.51s
+## server log
+('127.0.0.1', 38900) EOF after 0.00s, read b'instant'
+('127.0.0.1', 38900) reply sent, 0.00s
+('127.0.0.1', 38916) EOF after 0.00s, read b'delay3'
+('127.0.0.1', 38948) EOF after 0.00s, read b'stream5'
+('127.0.0.1', 33198) server-first: sent and closed
+('127.0.0.1', 39004) EOF after 0.00s, read b''
+('127.0.0.1', 39004) reply sent, 0.00s
+('127.0.0.1', 39010) EOF after 0.00s, read b'instant'
+('127.0.0.1', 39010) reply sent, 0.00s
+('127.0.0.1', 39024) EOF after 0.00s, read b'delay3'
+('127.0.0.1', 39046) EOF after 0.00s, read b'stream5'
+('127.0.0.1', 38948) reply failed after 2.00s: [Errno 32] Broken pipe
+('127.0.0.1', 33214) server-first: sent and closed
+('127.0.0.1', 38916) reply sent, 3.00s

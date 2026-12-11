@@ -1,0 +1,20 @@
+--- a/vendor/k8s.io/cri-streaming/pkg/streaming/portforward/httpstream.go	2026-12-11 22:38:30
++++ b/vendor/k8s.io/cri-streaming/pkg/streaming/portforward/httpstream.go	2026-12-11 22:38:30
+@@ -239,7 +239,16 @@
+ // portForward invokes the httpStreamHandler's forwarder.PortForward
+ // function for the given stream pair.
+ func (h *httpStreamHandler) portForward(p *httpStreamPair) {
+-	ctx := context.Background()
++	// Cancel the forward when the client connection is gone.
++	ctx, cancel := context.WithCancel(context.Background())
++	defer cancel()
++	go func() {
++		select {
++		case <-h.conn.CloseChan():
++			cancel()
++		case <-ctx.Done():
++		}
++	}()
+ 	defer p.dataStream.Close()
+ 	defer p.errorStream.Close()
+ 
