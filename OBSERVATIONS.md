@@ -6,7 +6,8 @@ unless stated.
 
 Reported 2026-12-11: overview joyrex2001/kubedock#357; finding 1 in #349
 (PR #353), 2 in #350 (PR #355, on top of #354), 3 and 4 in #351
-(PR #354), 5 in #352 (PR #356).
+(PR #354), 5 in #352 (PR #356); #353, #354 and #356 merged the same day.
+Finding 6 in #358.
 
 ## Reproduced on a cluster
 
@@ -119,12 +120,13 @@ labels (`repro/transcripts/foreign-pod.txt`):
   and deletes the pod by name: kubedock deletes a pod it did not create;
 - it is called `main`: the start returns 204 at once, inspect says running,
   exec runs in that pod; remove leaves it (delete by label).
-- Fix: branch `fix-start-foreign-pod` 9c65a4e on top of
-  `fix-start-terminating-pod`: an existing pod is a duplicate only with the
+- The same on master cb72927, after #353 (an existing pod that is not
+  being deleted is still a duplicate request). Reported in #358.
+- Fix: branch `fix-start-foreign-pod` 8f16239, on master cb72927: an existing pod is a duplicate only with the
   container's `kubedock.containerid` label, otherwise the start fails; a
   failed start deletes the pod only if it is the container's, with its UID
-  as a precondition. Tests fail without each half. kind: start fails at
-  once with a clear error, the foreign pod is untouched. Not changed: exec,
+  as a precondition. Tests fail without each half, and on cb72927 without the fix.
+  kind: start fails at once with a clear error, the foreign pod is untouched. Not changed: exec,
   logs and archive requests still address the pod by name.
 
 ## Fix for 2-4

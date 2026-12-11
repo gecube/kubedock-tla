@@ -35,3 +35,49 @@ foreign pod after the start: 2966ed9a-f079-4c68-98c9-d220ab2b63e0   <none>
 exec printenv FOREIGN in the container: yes      # exec still goes to the pod by name (not changed)
 remove: 204 
 foreign pod after the remove: 2966ed9a-f079-4c68-98c9-d220ab2b63e0   <none>
+
+# 2026-12-11, again on master cb72927 (after #353) and on fix-start-foreign-pod rebased onto it (8f16239)
+
+## master cb72927, foreign container 'app'
+=== foreign-pod
+foreign pod: kubedock-foreign-3ac25ad7bf72   cae3424a-1551-4c54-a3e6-3453bbaa71f7   map[owner:someone-else]   app
+start: 500 {"message":"timeout starting container"} (21 s)
+inspect: Running=False Status=created ExitCode=0
+foreign pod after the start: cae3424a-1551-4c54-a3e6-3453bbaa71f7   2026-12-11T17:10:39Z
+exec printenv FOREIGN in the container: 
+remove: 204 
+foreign pod after the remove: Error from server (NotFound): pods "kubedock-foreign-3ac25ad7bf72" not found
+services selecting the container: No resources found in kd namespace.
+
+## master cb72927, foreign container 'main'
+=== foreign-pod
+foreign pod: kubedock-foreign-aa34510b082d   9256c1e6-64cd-45b0-a6f4-7b068692d84c   map[owner:someone-else]   main
+start: 204  (0 s)
+inspect: Running=True Status=running ExitCode=0
+foreign pod after the start: 9256c1e6-64cd-45b0-a6f4-7b068692d84c   <none>
+exec printenv FOREIGN in the container: yes
+remove: 204 
+foreign pod after the remove: 9256c1e6-64cd-45b0-a6f4-7b068692d84c   <none>
+services selecting the container: No resources found in kd namespace.
+
+## fix-start-foreign-pod 8f16239, 'app'
+=== foreign-pod
+foreign pod: kubedock-foreign-c2021c2576b7   b7081e11-bb21-4f2d-b679-adff03b07d35   map[owner:someone-else]   app
+start: 500 {"message":"pod kubedock-foreign-c2021c2576b7 already exists and was not created by kubedock for this container"} (0 s)
+inspect: Running=False Status=created ExitCode=0
+foreign pod after the start: b7081e11-bb21-4f2d-b679-adff03b07d35   <none>
+exec printenv FOREIGN in the container: 
+remove: 204 
+foreign pod after the remove: b7081e11-bb21-4f2d-b679-adff03b07d35   <none>
+services selecting the container: No resources found in kd namespace.
+
+## fix-start-foreign-pod 8f16239, 'main'
+=== foreign-pod
+foreign pod: kubedock-foreign-cfda49de9d06   872f059c-5d86-4707-9d96-ad0f680e0857   map[owner:someone-else]   main
+start: 500 {"message":"pod kubedock-foreign-cfda49de9d06 already exists and was not created by kubedock for this container"} (1 s)
+inspect: Running=False Status=created ExitCode=0
+foreign pod after the start: 872f059c-5d86-4707-9d96-ad0f680e0857   <none>
+exec printenv FOREIGN in the container: yes
+remove: 204 
+foreign pod after the remove: 872f059c-5d86-4707-9d96-ad0f680e0857   <none>
+services selecting the container: No resources found in kd namespace.
