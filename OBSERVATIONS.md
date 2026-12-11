@@ -21,7 +21,8 @@ of the terminating Pod still running (`GetContainerStatus` does not look at
 `deletionTimestamp`), the start returns 204, and the Pod disappears a moment
 later. kubedock keeps reporting the container as running.
 
-- nginx: on the first try, every time (`stop-start-main.txt`): the start
+- nginx: 10 of 10 rounds after a stop, 10 of 10 after a kill, 0 and 0 with
+  the fix (`loops.txt`). One run in detail (`stop-start-main.txt`): the start
   returns 204 with the Pod `Terminating`; 5 s later there is no Pod; inspect
   says `Running=true` at 35 s.
 - Model: `stop;start` and `kill;start`, `PodWhenRunning`, every forwarding
@@ -46,7 +47,7 @@ back in the list as running, with no Pod.
 - With `--reverse-proxy` the start waits up to 5 s for the container port
   after the Pod is running (`tcpproxy.go` `waitUntilRemoteAcceptsConnection`,
   `reverseProxy` waits for all proxies): a remove in that window does it
-  every time (`start-remove-main.txt`). Without the proxy the window is the
+  5 of 5 runs, 0 of 5 with the lock (`loops.txt`, `start-remove-main.txt`). Without the proxy the window is the
   1 s poll of `waitReadyState` plus the API calls after it.
 - A stop and a remove at the same time: in 5 of 30 rounds the container is
   listed again after both returned 204 (`stop-remove.txt`): the stop's
@@ -105,7 +106,9 @@ Lease, A still answers and starts a Pod).
 
 ## Fix for 2-4
 
-Branch `fix-container-lock` (local, ~/src/kubedock):
+Branches (local, ~/src/kubedock): `fix-stop-channels` (20a485a channel
+mutex, 294cc9e atomic `done`) for 3-4, and `fix-container-lock` (84fbc3c,
+on top of it) for 2. Same tree as the first single branch:
 
 - 2b11da8: a lock in `types.Container` held by start, restart, stop, kill,
   remove (docker and libpod), attach while it starts the container,
